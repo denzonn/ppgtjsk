@@ -40,7 +40,7 @@
             </div>
             <dl class="relative grid grid-cols-2 border-t border-ink-700 sm:grid-cols-4">
                 @foreach ([
-                    ['groups', $pengurus->count(), 'Pengurus'],
+                    ['groups', $pengurus->count() + $kelompok->sum(fn ($k) => $k->pengurus->count()), 'Pengurus (bidang + kelompok)'],
                     ['layers', $perBidang->count(), 'Bidang' . ($penuh ? " · {$penuh} penuh" : '')],
                     ['military_tech', $ketua->count(), 'Ketua & Ketua Bidang'],
                     ['badge', $jumlahJabatan, 'Jabatan terpakai'],
@@ -71,7 +71,7 @@
                         <span class="material-symbols-outlined pointer-events-none absolute left-3 top-2.5 text-[18px]! text-slate-400">search</span>
                         <input type="search" data-pengurus-cari placeholder="Cari nama atau jabatan…" class="f-input py-2 pl-9">
                     </label>
-                    <span class="font-mono text-xs text-slate-500"><b class="text-admin-heading" data-pengurus-jumlah>{{ $pengurus->count() }}</b> dari {{ $pengurus->count() }} pengurus</span>
+                    <span class="font-mono text-xs text-slate-500"><b class="text-admin-heading" data-pengurus-jumlah>{{ $pengurus->count() + $kelompok->count() * 2 }}</b> dari {{ $pengurus->count() + $kelompok->count() * 2 }} kartu</span>
                 </div>
                 <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin]">
                     <button type="button" data-bidang="" data-aktif
@@ -85,6 +85,11 @@
                             <span class="rounded-full bg-slate-100 px-1.5 font-mono text-[11px] text-slate-500 group-data-aktif:bg-ink-700 group-data-aktif:text-white">{{ $anggota->count() }}</span>
                         </button>
                     @endforeach
+                    <button type="button" data-bidang="kelompok"
+                        class="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-bronze-200 bg-bronze-50 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-bronze-700 transition-colors hover:bg-bronze-100 data-aktif:border-bronze-500 data-aktif:bg-bronze-500 data-aktif:text-white">
+                        <span class="material-symbols-outlined text-[15px]!">diversity_3</span>Pengurus Kelompok
+                        <span class="rounded-full bg-white px-1.5 font-mono text-[11px] text-bronze-600 group-data-aktif:bg-bronze-600 group-data-aktif:text-white">{{ $kelompok->sum(fn ($k) => $k->pengurus->count()) }}</span>
+                    </button>
                 </div>
             </section>
 
@@ -132,36 +137,64 @@
 
                         <div class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             @foreach ($anggota as $item)
-                                @php $ketua = str_contains(strtolower($item->jabatan->nama_jabatan ?? ''), 'ketua'); @endphp
-                                <article data-item class="group relative flex flex-col items-center gap-3 rounded-2xl border p-5 text-center transition-colors {{ $ketua ? 'border-ink-200 bg-ink-50/50' : 'border-admin-border bg-white hover:border-ink-200' }}">
-                                    <div class="absolute right-2 top-2 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                                        <a href="{{ route('pengurus.edit', $item->id) }}" title="Ubah"
-                                            class="grid size-7 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-admin-border hover:text-ink-600">
-                                            <span class="material-symbols-outlined text-[15px]!">edit</span></a>
-                                        <form action="{{ route('pengurus.destroy', $item->id) }}" method="POST">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Hapus" data-konfirmasi-judul="Hapus {{ $item->nama_anggota }}?" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
-                                                class="grid size-7 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-admin-border hover:text-danger-500">
-                                                <span class="material-symbols-outlined text-[15px]!">delete</span></button>
-                                        </form>
-                                    </div>
-                                    <img data-default="orang" src="{{ $item->foto }}" alt="{{ $item->nama_anggota }}"
-                                        class="size-20 rounded-full object-cover ring-4 {{ $ketua ? 'ring-ink-100' : 'ring-slate-100' }}">
-                                    <div class="min-w-0 w-full">
-                                        <h3 class="truncate text-sm font-semibold text-admin-heading">{{ $item->nama_anggota }}</h3>
-                                        <span class="mt-1.5 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2.5 py-0.5 text-xs font-medium {{ $ketua ? 'bg-ink-500 text-white' : 'bg-slate-100 text-slate-600' }}">
-                                            @if ($ketua)<span class="material-symbols-outlined text-[13px]!">military_tech</span>@endif
-                                            {{ $item->jabatan->nama_jabatan ?? '-' }}
-                                        </span>
-                                    </div>
-                                </article>
+                                @include('pages.admin.pengurus.partials.kartu')
                             @endforeach
                         </div>
                     </section>
                 @endforeach
+                {{-- Pengurus kelompok: grup tersendiri (bukan bidang), ikut cari & filter --}}
+                @include('pages.admin.pengurus.partials.grup-kelompok')
                 <p class="hidden rounded-2xl border border-dashed border-admin-border bg-white p-8 text-center text-sm text-slate-500" data-pengurus-kosong>Tidak ada pengurus yang cocok.</p>
             </div>
+        @endif
+        @if ($pengurus->isEmpty())
+            @include('pages.admin.pengurus.partials.grup-kelompok')
+        @endif
+
+        {{-- Riwayat Reshuffle & PAW: masa tugas yang sudah ditutup (tidak pernah dihapus) --}}
+        @if ($riwayat->isNotEmpty())
+            <section class="overflow-hidden rounded-2xl border border-admin-border bg-white">
+                <div class="flex items-center justify-between gap-2 border-b border-admin-border px-6 py-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-admin-heading">Riwayat Perubahan Pengurus</h2>
+                        <p class="text-[13px] text-slate-500">Reshuffle, PAW, dan masa tugas yang diakhiri pada periode ini.</p>
+                    </div>
+                    <span class="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs text-slate-600">{{ $riwayat->count() }}</span>
+                </div>
+                <ol class="divide-y divide-admin-border">
+                    @foreach ($riwayat as $r)
+                        @php
+                            $lanjut = $r->penerus;
+                            [$ikon, $warna, $judul] = match (true) {
+                                $r->alasan_selesai === 'Reshuffle' => ['shuffle', 'bg-ink-50 text-ink-600', 'Reshuffle'],
+                                $lanjut !== null => ['swap_horiz', 'bg-bronze-50 text-bronze-600', 'PAW'],
+                                default => ['person_off', 'bg-slate-100 text-slate-500', 'Diakhiri'],
+                            };
+                        @endphp
+                        <li class="flex gap-4 px-6 py-4">
+                            <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $warna }}"><span class="material-symbols-outlined text-[18px]!">{{ $ikon }}</span></span>
+                            <div class="min-w-0 flex-1 text-sm">
+                                <p class="text-admin-heading">
+                                    <span class="font-semibold">{{ $judul }}</span> ·
+                                    @if ($r->alasan_selesai === 'Reshuffle' && $lanjut)
+                                        <b>{{ $r->nama_anggota }}</b> pindah dari {{ $r->namaJabatan() }} ({{ $r->namaTempat() }})
+                                        ke {{ $lanjut->namaJabatan() }} ({{ $lanjut->namaTempat() }})
+                                    @elseif ($lanjut)
+                                        <b>{{ $lanjut->nama_anggota }}</b> menggantikan <b>{{ $r->nama_anggota }}</b> sebagai {{ $r->namaJabatan() }} ({{ $r->namaTempat() }})
+                                    @else
+                                        Masa tugas <b>{{ $r->nama_anggota }}</b> sebagai {{ $r->namaJabatan() }} ({{ $r->namaTempat() }}) diakhiri
+                                    @endif
+                                </p>
+                                <p class="mt-0.5 text-xs text-slate-500">
+                                    {{ $r->selesai->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                                    @if ($r->alasan_selesai !== 'Reshuffle') · Alasan: {{ $r->alasan_selesai }} @endif
+                                    @if ($r->catatan) · {{ $r->catatan }} @endif
+                                </p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
         @endif
     </div>
 @endsection

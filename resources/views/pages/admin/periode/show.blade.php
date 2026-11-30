@@ -120,25 +120,25 @@
                     {{-- Pengurus per bidang; pimpinan (ketua/koordinator) di depan --}}
                     @php
                         $urut = fn ($p) => match (true) {
-                            (bool) preg_match('/^(ketua|koordinator)/i', $p->jabatan?->nama_jabatan ?? '') => 0,
-                            (bool) preg_match('/^wakil (ketua|koordinator)/i', $p->jabatan?->nama_jabatan ?? '') => 1,
-                            (bool) preg_match('/sekretaris|bendahara/i', $p->jabatan?->nama_jabatan ?? '') => 2,
+                            (bool) preg_match('/^(ketua|koordinator)/i', $p->namaJabatan()) => 0,
+                            (bool) preg_match('/^wakil (ketua|koordinator)/i', $p->namaJabatan()) => 1,
+                            (bool) preg_match('/sekretaris|bendahara/i', $p->namaJabatan()) => 2,
                             default => 3,
                         };
                         // Bidang yang memuat Ketua umum (jabatan persis "Ketua") tampil paling atas, sisanya urut abjad.
-                        $perBidang = $baris->groupBy(fn ($p) => $p->bidang?->nama_bidang ?? 'Tanpa bidang')->sortKeys()
-                            ->sortBy(fn ($g) => $g->contains(fn ($p) => strcasecmp(trim($p->jabatan?->nama_jabatan ?? ''), 'Ketua') === 0) ? 0 : 1);
+                        $perBidang = $baris->groupBy(fn ($p) => $p->bidang?->nama_bidang ?? ($p->kelompok ? 'Pengurus ' . $p->kelompok->nama : 'Tanpa bidang'))->sortKeys()
+                            ->sortBy(fn ($g) => $g->contains(fn ($p) => strcasecmp(trim($p->namaJabatan()), 'Ketua') === 0) ? 0 : 1);
                     @endphp
                     @foreach ($perBidang as $namaBidang => $anggota)
                         <article class="overflow-hidden rounded-xl border border-admin-border bg-white">
                             <div class="flex items-center justify-between gap-3 border-b border-admin-border bg-admin-body/50 px-4 py-3">
                                 <h3 class="text-sm font-bold text-admin-heading">{{ $namaBidang }}</h3>
-                                <span class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-admin-text ring-1 ring-admin-border tabular-nums">{{ $anggota->count() }} orang</span>
+                                <span class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-admin-text ring-1 ring-admin-border tabular-nums">{{ $anggota->whereNull('selesai')->count() }} aktif{{ $anggota->whereNotNull('selesai')->count() ? ' · ' . $anggota->whereNotNull('selesai')->count() . ' riwayat' : '' }}</span>
                             </div>
                             <ul class="grid gap-px bg-admin-border sm:grid-cols-2 xl:grid-cols-3">
                                 @foreach ($anggota->sortBy([fn ($a, $b) => [$urut($a), $a->jabatan?->nama_jabatan] <=> [$urut($b), $b->jabatan?->nama_jabatan], 'nama_anggota']) as $p)
                                     @php $pimpinan = $urut($p) < 2; @endphp
-                                    <li class="flex items-center gap-3 bg-white px-4 py-3">
+                                    <li class="flex items-center gap-3 bg-white px-4 py-3 {{ $p->selesai ? 'opacity-55' : '' }}">
                                         @if ($p->foto)
                                             <img data-default="orang" src="{{ $p->foto }}" alt="" loading="lazy" class="size-10 shrink-0 rounded-full object-cover ring-2 {{ $pimpinan ? 'ring-admin' : 'ring-admin-border' }}">
                                         @else
@@ -146,7 +146,13 @@
                                         @endif
                                         <span class="min-w-0">
                                             <span class="block truncate text-sm font-semibold text-admin-heading">{{ $p->nama_anggota }}</span>
-                                            <span class="mt-0.5 inline-block truncate rounded px-1.5 py-0.5 text-[11px] font-medium {{ $pimpinan ? 'bg-admin-light text-admin' : 'bg-admin-body text-admin-text' }}">{{ $p->jabatan?->nama_jabatan ?? 'Tanpa jabatan' }}</span>
+                                            <span class="mt-0.5 inline-block truncate rounded px-1.5 py-0.5 text-[11px] font-medium {{ $pimpinan ? 'bg-admin-light text-admin' : 'bg-admin-body text-admin-text' }}">{{ $p->namaJabatan() }}</span>
+                                            {{-- Masa tugas: riwayat Reshuffle / PAW --}}
+                                            @if ($p->selesai)
+                                                <span class="mt-0.5 block text-[11px] text-danger-600">Selesai {{ $p->selesai->locale('id')->isoFormat('D MMM YYYY') }} · {{ $p->alasan_selesai }}</span>
+                                            @elseif ($p->mulai)
+                                                <span class="mt-0.5 block text-[11px] text-bronze-600">{{ $p->jenis === 'paw' ? 'PAW' : 'Reshuffle' }} · sejak {{ $p->mulai->locale('id')->isoFormat('D MMM YYYY') }}</span>
+                                            @endif
                                         </span>
                                     </li>
                                 @endforeach
@@ -216,6 +222,9 @@
                                 <div class="min-w-0">
                                     <h3 class="text-sm font-bold text-admin-heading">{{ $item->nama }}</h3>
                                     <p class="mt-0.5 text-xs leading-relaxed text-admin-text">{{ $item->keterangan ?: 'Tanpa keterangan wilayah' }}</p>
+                                    @foreach ($item->pengurus as $p)
+                                        <p class="mt-1 text-xs"><span class="text-admin-text">{{ $p->namaJabatan() }}:</span> <span class="font-semibold text-admin-heading">{{ $p->nama_anggota }}</span></p>
+                                    @endforeach
                                 </div>
                             </article>
                         @endforeach

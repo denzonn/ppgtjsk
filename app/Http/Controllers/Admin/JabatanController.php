@@ -19,7 +19,7 @@ class JabatanController extends Controller
     {
         $jabatan = JabatanBidang::orderBy('nama_jabatan')->get();
         // Jumlah pengurus per jabatan (periode aktif)
-        $pemegang = \App\Models\AnggotaBidang::whereIn('jabatans_id', $jabatan->pluck('id'))->get(['jabatans_id', 'nama_anggota'])->groupBy('jabatans_id');
+        $pemegang = \App\Models\AnggotaBidang::aktif()->whereIn('jabatans_id', $jabatan->pluck('id'))->get(['jabatans_id', 'nama_anggota'])->groupBy('jabatans_id');
 
         return view('pages.admin.pengurus.jabatan.index', compact('jabatan', 'pemegang'));
     }

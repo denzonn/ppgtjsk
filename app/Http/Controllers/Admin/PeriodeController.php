@@ -24,7 +24,7 @@ class PeriodeController extends Controller
         $user = auth()->user();
         $bolehTambah = $user->isAdminUtama() || ! Periode::where('tahun_mulai', $user->periode->tahun_selesai)->exists();
 
-        $pengurus = AnggotaBidang::withoutGlobalScope('periode')->selectRaw('periode_id, count(*) as jumlah')
+        $pengurus = AnggotaBidang::withoutGlobalScope('periode')->aktif()->selectRaw('periode_id, count(*) as jumlah')
             ->groupBy('periode_id')->pluck('jumlah', 'periode_id');
 
         return view('pages.admin.periode.index', compact('periode', 'bolehTambah', 'pengurus'));
@@ -62,8 +62,12 @@ class PeriodeController extends Controller
         $rel = fn ($relasi, $kolom) => fn ($i) => $i->{$relasi}?->{$kolom} ?? '-';
 
         return [
-            'pengurus' => ['Pengurus', AnggotaBidang::class, ['bidang', 'jabatan'], [
-                'Nama' => fn ($i) => $i->nama_anggota, 'Jabatan' => $rel('jabatan', 'nama_jabatan'), 'Bidang' => $rel('bidang', 'nama_bidang')]],
+            'pengurus' => ['Pengurus', AnggotaBidang::class, ['bidang', 'jabatan', 'kelompok'], [
+                'Nama' => fn ($i) => $i->nama_anggota, 'Jabatan' => fn ($i) => $i->namaJabatan(), 'Bidang' => fn ($i) => $i->namaTempat(),
+                // Riwayat PAW/reshuffle ikut tampil di detail periode.
+                'Masa Tugas' => fn ($i) => $i->selesai
+                    ? 'Selesai ' . $i->selesai->locale('id')->isoFormat('D MMM YYYY') . ' (' . $i->alasan_selesai . ')'
+                    : 'Aktif' . ($i->mulai ? ' sejak ' . $i->mulai->locale('id')->isoFormat('D MMM YYYY') : '')]],
             'bidang' => ['Bidang', Bidang::class, [], [
                 'Nama Bidang' => fn ($i) => $i->nama_bidang, 'Maksimal Orang' => fn ($i) => $i->maksimal_orang ?? 'Tidak dibatasi']],
             'jabatan' => ['Jabatan', JabatanBidang::class, [], ['Nama Jabatan' => fn ($i) => $i->nama_jabatan]],
@@ -97,7 +101,7 @@ class PeriodeController extends Controller
         $baris = $aktif === 'pengurus' ? $query->get() : $query->paginate(24)->withQueryString();
         $jumlah = array_map(fn ($t) => $diPeriode($t[1])->count(), $semua);
         // Jumlah pemegang tiap jabatan (tab Jabatan).
-        $pemegang = $aktif === 'jabatan' ? $diPeriode(AnggotaBidang::class)->pluck('jabatans_id')->countBy() : collect();
+        $pemegang = $aktif === 'jabatan' ? $diPeriode(AnggotaBidang::class)->whereNull('selesai')->pluck('jabatans_id')->countBy() : collect();
 
         return view('pages.admin.periode.show', compact('periode', 'semua', 'aktif', 'kolom', 'baris', 'jumlah', 'pemegang'));
     }

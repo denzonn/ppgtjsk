@@ -114,6 +114,9 @@ Route::prefix('admin')
         Route::resource('foto-ksb', FotoKsbController::class)->only(['index', 'edit', 'update']);
         Route::resource('sekilas-anggota', SekilasAnggotaController::class)->only(['index', 'edit', 'update']);
         Route::resource('pengurus', PengurusController::class)->except('show');
+        // Reshuffle / PAW / akhiri masa tugas (riwayat tetap tersimpan)
+        Route::get('pengurus/{pengurus}/perubahan', [PengurusController::class, 'perubahan'])->name('pengurus.perubahan');
+        Route::post('pengurus/{pengurus}/perubahan', [PengurusController::class, 'simpanPerubahan'])->name('pengurus.perubahan.simpan');
         Route::post('jabatan-salin-format', [JabatanController::class, 'salinFormat'])->name('jabatan.salin-format');
         Route::post('bidang-salin-format', [BidangController::class, 'salinFormat'])->name('bidang.salin-format');
         Route::resource('jabatan', JabatanController::class)->except('show');

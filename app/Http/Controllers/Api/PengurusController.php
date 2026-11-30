@@ -13,7 +13,7 @@ class PengurusController extends BaseController
 {
     public function index()
     {
-        $pengurus = AnggotaBidang::all();
+        $pengurus = AnggotaBidang::aktif()->get(); // yang sudah di-PAW / reshuffle tidak ikut
 
         return $this->sendResponse($pengurus, 'Successfully get all pengurus');
     }

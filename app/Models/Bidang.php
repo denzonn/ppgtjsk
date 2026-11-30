@@ -38,7 +38,8 @@ class Bidang extends Model
             return false;
         }
 
-        return $this->pengurus()->when($kecualiPengurusId, fn ($q) => $q->where('id', '!=', $kecualiPengurusId))
+        // Hanya pengurus yang masih menjabat; yang sudah di-PAW / reshuffle tidak memakan kuota.
+        return $this->pengurus()->aktif()->when($kecualiPengurusId, fn ($q) => $q->where('id', '!=', $kecualiPengurusId))
             ->count() >= $this->maksimal_orang;
     }
 

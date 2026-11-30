@@ -276,7 +276,6 @@
                         $orang = $pengurus[$loop->index];
                         $jab = fn ($a) => mb_strtolower((string) $a->jabatan?->nama_jabatan);
                         $ketua = $orang->first(fn ($a) => str_contains($jab($a), 'ketua') && ! str_contains($jab($a), 'wakil'));
-                        $kelompok = str_contains(mb_strtolower($item->nama_bidang), 'kelompok');
                     @endphp
                     <article
                         class="flex h-full flex-col gap-2 rounded-2xl bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
@@ -291,15 +290,54 @@
                                 aria-hidden="true">{{ $ikon[$loop->index % count($ikon)] }}</span>
                         </header>
                         <p class="text-[13px] leading-5 text-pub-muted">
-                            @if ($kelompok)
-                                {!! $orang->map(fn($a) => e($a->jabatan?->nama_jabatan . ': ' . $a->nama_anggota))->implode('<br>') !!}
-                            @else
-                                {{ $orang->reject(fn ($a) => $a === $ketua)->pluck('nama_anggota')->implode(', ') ?: '-' }}
-                            @endif
+                            {{ $orang->reject(fn ($a) => $a === $ketua)->pluck('nama_anggota')->implode(', ') ?: '-' }}
                         </p>
                     </article>
                 @endforeach
             </div>
+
+            {{-- Koordinator kelompok: berdiri sendiri (bukan bidang), diatur di admin > Kelompok --}}
+            @if ($koordinatorKelompok->isNotEmpty())
+                <div class="flex flex-col gap-4 pt-4">
+                    <div class="flex flex-col gap-1 text-center">
+                        <h3 class="font-display text-xl font-semibold">Koordinator Kelompok</h3>
+                        <p class="text-sm text-pub-muted">Hubungi koordinator kelompok wilayahmu untuk info pelayanan dan ibadah kelompok.</p>
+                    </div>
+                    <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($koordinatorKelompok as $k)
+                            <article class="flex h-full flex-col gap-3 rounded-2xl bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+                                <header class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <h4 class="text-base font-semibold">{{ $k->nama }}</h4>
+                                        @if ($k->keterangan)
+                                            <p class="text-[12px] leading-4 text-pub-muted">{{ $k->keterangan }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="material-symbols-outlined shrink-0 text-[22px]! text-pub" aria-hidden="true">groups</span>
+                                </header>
+                                <dl class="flex flex-col gap-2 text-[13px]">
+                                    @forelse ($k->pengurus as $p)
+                                        @php $wa = \App\Models\KontakSitus::nomorWa($p->anggota?->no_hp); @endphp
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <dt class="text-[12px] text-pub-sky">{{ $p->namaJabatan() }}</dt>
+                                                <dd class="truncate font-medium">{{ $p->nama_anggota }}</dd>
+                                            </div>
+                                            @if (strlen($wa) >= 10)
+                                                <a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ $p->nama_anggota }}"
+                                                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-50 px-2.5 py-1 text-[12px] font-semibold text-success-700 hover:bg-success-100">
+                                                    <i class="fa-brands fa-whatsapp"></i> Chat</a>
+                                            @endif
+                                        </div>
+                                    @empty
+                                        <p class="text-pub-muted">Koordinator belum ditetapkan.</p>
+                                    @endforelse
+                                </dl>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </section>
 
         <!-- Pundi Kasih / Saran / FAQ -->

@@ -13,6 +13,13 @@ class Kelompok extends Model
 
     protected $fillable = ['periode_id', 'nama', 'keterangan'];
 
+    /** Koordinator & Wakil Koordinator kelompok ini. */
+    public function pengurus()
+    {
+        // Disimpan di tabel pengurus yang sama dengan pengurus bidang (anggota_bidangs), hanya yang masih menjabat.
+        return $this->hasMany(AnggotaBidang::class, 'kelompok_id')->withoutGlobalScope('periode')->whereNull('selesai')->orderByRaw("FIELD(peran_kelompok, 'koordinator', 'wakil')");
+    }
+
     /**
      * Kelompok periode berjalan, untuk pilihan di form anggota (admin & publik).
      * Periode yang belum mengisi kelompok sendiri meneruskan kelompok periode terakhir sebelumnya yang punya data.

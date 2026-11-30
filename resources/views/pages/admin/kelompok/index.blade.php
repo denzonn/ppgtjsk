@@ -81,7 +81,27 @@
                         <span><span class="mr-1 inline-block size-2 rounded-full bg-rose-400"></span>{{ $p }} perempuan</span>
                     </div>
 
-                    <details class="group mt-4 border-t border-admin-border pt-3">
+                    {{-- Pengurus kelompok (read-only di sini): diatur di menu Pengurus supaya PAW & riwayat berlaku --}}
+                    @php $urus = $k->pengurus->keyBy('peran_kelompok'); @endphp
+                    <div class="mt-4 flex flex-col gap-1.5 border-t border-admin-border pt-3">
+                        @foreach (\App\Models\AnggotaBidang::PERAN_KELOMPOK as $peran => $label)
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="text-admin-text">{{ $label }}</span>
+                                @if ($p = $urus[$peran] ?? null)
+                                    <span class="truncate font-semibold text-admin-heading">{{ $p->nama_anggota }}</span>
+                                @else
+                                    <span class="italic text-slate-400">Belum diisi</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <a href="{{ route('pengurus.index') }}#kelompok-{{ $k->id }}"
+                        class="mt-2 flex items-center justify-between rounded-xl bg-admin-body/60 px-3 py-2 text-xs font-semibold text-admin hover:bg-admin-light/40 hover:text-admin-dark">
+                        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]!" aria-hidden="true">manage_accounts</span> Atur di menu Pengurus</span>
+                        <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">arrow_forward</span>
+                    </a>
+
+                    <details class="group mt-2 border-t border-admin-border pt-3">
                         <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-admin-text hover:text-admin-heading [&::-webkit-details-marker]:hidden">
                             <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]!" aria-hidden="true">edit</span> Ubah / hapus</span>
                             <span class="material-symbols-outlined text-[16px]! transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>

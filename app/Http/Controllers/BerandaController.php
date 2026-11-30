@@ -24,11 +24,10 @@ class BerandaController extends Controller
         $periode = Periode::berjalan();
         $pid = $periode?->id;
 
-        // Bidang pertama periode = Manajemen (Ketua, Sekretaris, Bendahara); sisanya bidang pelayanan.
-        $semuaBidang = Bidang::where('periode_id', $pid)->orderBy('id')->get();
-        $manajement = $semuaBidang->take(1);
-        $bidang = $semuaBidang->slice(1)->values();
-        $anggota = AnggotaBidang::with('jabatan')->where('periode_id', $pid)->orderBy('id')->get()->groupBy('bidangs_id');
+        // Semua bidang periode tampil (termasuk Manajemen). Pengurus kelompok tidak lewat bidang (lihat $koordinatorKelompok);
+        // bidang lama bernama "kelompok" dilewati.
+        $bidang = Bidang::where('periode_id', $pid)->orderBy('id')->get()->reject(fn ($b) => str_contains(mb_strtolower($b->nama_bidang), 'kelompok'))->values();
+        $anggota = AnggotaBidang::aktif()->diBidang()->with('jabatan')->where('periode_id', $pid)->orderBy('id')->get()->groupBy('bidangs_id');
 
         // Kegiatan seminggu: mulai hari ini sampai 7 hari ke depan; kalau kosong, 5 agenda terakhir.
         $mingguan = KegiatanMingguan::with('kegiatan')->whereBetween('tanggal', [today(), today()->addDays(7)])->orderBy('tanggal')->orderBy('waktu')->get();
@@ -42,10 +41,10 @@ class BerandaController extends Controller
             'kegiatan' => Kegiatan::with('program')->where('periode_id', $pid)->where('checked', true)->latest()->take(4)->get(),
             'jumlahAnggota' => DataAnggota::where('status_active', true)->count(),
             'jumlahKelompok' => Kelompok::pilihan()->count(),
+            // Kelompok + Koordinator/Wakil (nomor WA diambil dari data anggota yang tertaut).
+            'koordinatorKelompok' => Kelompok::pilihan()->load('pengurus.anggota'),
             'gallery' => GalleryKegiatan::with('kegiatan')->where('periode_id', $pid)->latest()->take(5)->get(),
             'ksb' => FotoKsb::where('periode_id', $pid)->get(),
-            'manajement' => $manajement,
-            'manajementPengurus' => $manajement->map(fn ($b) => $anggota[$b->id] ?? collect())->all(),
             'bidang' => $bidang,
             'pengurus' => $bidang->map(fn ($b) => $anggota[$b->id] ?? collect())->all(),
             'faq' => faq::all(),

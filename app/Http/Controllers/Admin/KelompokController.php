@@ -15,7 +15,7 @@ class KelompokController extends Controller
     public function index()
     {
         $periode = Periode::aktif();
-        $kelompok = Kelompok::orderBy('nama')->get();
+        $kelompok = Kelompok::with('pengurus')->orderBy('nama')->get();
         $nama = $kelompok->pluck('nama');
 
         // [wilayah => [total, laki, perempuan]] untuk anggota aktif
@@ -29,6 +29,7 @@ class KelompokController extends Controller
 
         return view('pages.admin.kelompok.index', compact('periode', 'kelompok', 'jumlah', 'luar', 'sebelumnya', 'kelompokLama'));
     }
+
 
     private function aturan(?Kelompok $k = null): array
     {
