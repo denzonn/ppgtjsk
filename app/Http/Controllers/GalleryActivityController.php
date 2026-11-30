@@ -8,20 +8,16 @@ use Illuminate\Http\Request;
 
 class GalleryActivityController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $kegiatan = Kegiatan::all();
-
-        // Pisahkan gallery berdasarkan kegiatan
-        $gallery = [];
-
-        foreach ($kegiatan as $item) {
-            $gallery[$item->id] = GalleryKegiatan::where('kegiatan_id', $item->id)->get();
-        }
+        // Album = kegiatan yang punya foto dokumentasi, terbaru dulu.
+        $album = Kegiatan::has('galeri')->withCount('galeri')->latest()->get();
+        $pilih = $album->firstWhere('id', (int) $request->query('kegiatan'));
 
         return view('pages.gallery', [
-            'gallery' => $gallery,
-            'kegiatan' => $kegiatan
+            'album' => $album,
+            'pilih' => $pilih,
+            'foto' => $pilih ? GalleryKegiatan::where('kegiatan_id', $pilih->id)->get() : collect(),
         ]);
     }
 }

@@ -35,12 +35,16 @@ class SaranController extends Controller
      */
     public function store(Request $request)
     {
-        Saran::create([
-            'nama' => $request->nama,
-            'saran' => $request->saran,
+        $data = $request->validate([
+            'nama' => 'nullable|string|max:100',
+            'saran' => 'required|string|min:5|max:2000',
+        ], [
+            'saran.required' => 'Saran belum diisi.',
+            'saran.min' => 'Saran terlalu pendek, tulis minimal 5 karakter.',
         ]);
+        Saran::create($data);
 
-        return redirect()->route('home');
+        return redirect()->route('home')->with('success', 'Terima kasih! Saranmu sudah diterima oleh pengurus.');
     }
 
     /**

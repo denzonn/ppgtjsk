@@ -25,7 +25,7 @@ class JadwalKegiatanController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         KegiatanMingguan::create($data);
 
@@ -43,7 +43,7 @@ class JadwalKegiatanController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         KegiatanMingguan::findOrFail($id)->update($data);
 
@@ -56,5 +56,17 @@ class JadwalKegiatanController extends BaseController
         $kegiatan->delete();
 
         return $this->sendResponse($kegiatan, 'Successfully delete kegiatan mingguan');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'kegiatan_id' => 'required|integer|exists:kegiatans,id',
+            'tanggal' => 'required|date',
+            'waktu' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'tempat' => 'required|string|max:255',
+            'maps' => 'nullable|url|max:500',
+        ]);
     }
 }

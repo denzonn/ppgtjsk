@@ -51,11 +51,8 @@ class PengurusController extends Controller
      */
     public function store(Request $request)
     {
-        $this->validate($request, [
-            'foto' => 'required|image|mimes:png,jpg,svg,jpeg|max:5120',
-        ]);
 
-        $data = $request->all();
+        $data = $this->valid($request, true);
         Bidang::pastikanMuat($data['bidangs_id'] ?? null);
         if ($data['jabatans_id'] ?? null) {
             JabatanBidang::pastikanAda($data['jabatans_id'], 'jabatans_id', 'Jabatan tidak ditemukan di periode ini.');
@@ -97,9 +94,9 @@ class PengurusController extends Controller
     {
         $pengurus = AnggotaBidang::findOrFail($id);
 
-        $jabatan = JabatanBidang::all()->except($pengurus->jabatans_id);
+        $jabatan = JabatanBidang::all();
 
-        $bidang = Bidang::all()->except($pengurus->bidangs_id);
+        $bidang = Bidang::all();
 
         return view('pages.admin.pengurus.pengurus.edit', [
             'pengurus' => $pengurus,
@@ -117,11 +114,8 @@ class PengurusController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $this->validate($request, [
-            'foto' => 'image|mimes:png,jpg,svg,jpeg|max:5120',
-        ]);
 
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         $pengurus = AnggotaBidang::findOrFail($id);
         Bidang::pastikanMuat($data['bidangs_id'] ?? null, $pengurus->id);
@@ -164,5 +158,15 @@ class PengurusController extends Controller
         $pengurus->delete();
 
         return redirect()->route('pengurus.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'nama_anggota' => 'required|string|max:255',
+            'jabatans_id' => 'nullable|integer',
+            'bidangs_id' => 'required|integer',
+            'foto' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

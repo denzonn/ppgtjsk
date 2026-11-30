@@ -23,7 +23,8 @@ class Artikel extends Model implements HasMedia
         'photo',
         'isi',
         'tags',
-        'tanggal'
+        'tanggal',
+        'penulis',
     ];
 
     /** URL lengkap berbasis APP_URL saat dibaca; database tetap menyimpan path relatif. */

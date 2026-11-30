@@ -5,21 +5,40 @@
 @endsection
 
 @section('content')
-    <div class="py-2.5 pl-2.5 md:p-5 pt-6! pb-0! text-center">
-        <h3 class="mb-2 font-medium leading-[1.1] text-admin-heading text-[1.625rem]">Data Anggota PPGT JSK</h3>
-    </div>
-    <div class="mx-auto w-full max-w-5xl">
-        <div class="overflow-hidden rounded-xl bg-white border border-admin-border">
-            <div class="flex items-center gap-4 border-b border-admin-border bg-ink-50 px-6 py-5 md:px-8">
-                <a href="{{ route('data-anggota.index') }}" title="Kembali"
-                    class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-slate-500 border border-admin-border transition hover:text-ink-600"><i class="bx bx-arrow-back text-xl"></i></a>
-                <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-ink-500 text-2xl text-white"><i class="bx bx-id-card"></i></span>
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-ink-600">Cetak / ekspor</p>
-                    <h1 class="text-xl font-semibold text-admin-heading">Data Anggota</h1>
-                </div>
+    @php
+        $jk = $anggota->countBy('jenis_kelamin');
+    @endphp
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <div class="flex items-center gap-4">
+            <a href="{{ route('data-anggota.index') }}" aria-label="Kembali"
+                class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-admin-border bg-white text-slate-500 transition-colors hover:bg-ink-50 hover:text-ink-600">
+                <span class="material-symbols-outlined text-[18px]!">arrow_back</span>
+            </a>
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-ink-500">Cetak &amp; Ekspor Laporan</p>
+                <h1 class="text-2xl font-bold tracking-tight text-admin-heading">Data Anggota PPGT JSK</h1>
             </div>
-            <div class="p-6 md:p-8">
+        </div>
+        <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Total Anggota</span>
+                    <p class="text-xl font-bold tabular-nums text-admin-heading">{{ $anggota->count() }}</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Laki-laki / Perempuan</span>
+                    <p class="text-xl font-bold tabular-nums text-admin-heading">{{ $jk['Laki-laki'] ?? 0 }} / {{ $jk['Perempuan'] ?? 0 }}</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Gol. Darah Tercatat</span>
+                    <p class="text-xl font-bold tabular-nums text-ink-500">{{ $anggota->whereIn('golongan_darah', ['A', 'B', 'AB', 'O'])->count() }}</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Siap Donor</span>
+                    <p class="text-xl font-bold tabular-nums text-success-600">{{ $anggota->where('bersedia', 'Ya')->count() }}</p>
+                </div>
+        </section>
+        <div class="overflow-hidden rounded-2xl border border-admin-border bg-white">
+            <div class="p-4 md:p-6">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-[0.9375rem] [&_td]:border-b [&_td]:border-admin-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:border-b [&_th]:border-admin-border [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-admin-heading [&_tbody_tr:nth-of-type(odd)]:bg-[#f9fafb]" id="print">
                         <thead>
@@ -116,7 +135,7 @@
                                     <td>{{ $item->nama_ayah }}</td>
                                     <td>{{ $item->nama_ibu }}</td>
                                     <td>{{ $item->keterangan_tinggal }}</td>
-                                    <td>Kelompok {{ $item->wilayah }}</td>
+                                    <td>{{ $item->wilayah }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

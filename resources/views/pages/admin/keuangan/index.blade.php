@@ -7,7 +7,7 @@
 @php
     $masuk = $keuangan->where('jenis', 'Masuk')->sum('jumlah');
     $keluar = $keuangan->where('jenis', 'Keluar')->sum('jumlah');
-    $rp = fn($n) => 'Rp ' . number_format($n, 0, ',', '.');
+    $rp = fn($n) => rupiah($n);
 @endphp
 
 @section('content')
@@ -66,7 +66,7 @@
                                 <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $item->jenis === 'Masuk' ? 'bg-success-100 text-success-700' : 'bg-danger-100 text-danger-700' }}">{{ $item->jenis }}</span>
                             </td>
                             <td class="text-right font-mono font-semibold {{ $item->jenis === 'Masuk' ? 'text-success-600' : 'text-danger-600' }}">
-                                {{ $item->jenis === 'Masuk' ? '+' : '−' }} Rp. {{ number_format($item->jumlah, 0, ',', '.') }}
+                                {{ $item->jenis === 'Masuk' ? '+' : '−' }} {{ rupiah($item->jumlah) }}
                             </td>
                         </tr>
                     @endforeach

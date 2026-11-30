@@ -49,7 +49,7 @@
                         <form action="{{ route('inventaris.destroy', $item->id) }}" method="POST">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" title="Hapus" onclick="return confirm('Apakah anda yakin ingin menghapus data ini?')"
+                            <button type="submit" title="Hapus" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
                                 class="grid h-full w-10 place-items-center rounded-xl text-slate-400 hover:bg-danger-50 hover:text-danger-600"><i class="bx bx-trash"></i></button>
                         </form>
                     </div>

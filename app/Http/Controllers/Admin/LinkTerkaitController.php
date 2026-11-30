@@ -39,7 +39,7 @@ class LinkTerkaitController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         LinkTerkait::create($data);
 
@@ -79,7 +79,7 @@ class LinkTerkaitController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $linkTerkait = LinkTerkait::findOrFail($id);
 
         $linkTerkait->update($data);
@@ -100,5 +100,13 @@ class LinkTerkaitController extends Controller
         $data->delete();
 
         return redirect()->back();
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'label' => 'required|string|max:100',
+            'link' => 'required|url|max:500',
+        ]);
     }
 }

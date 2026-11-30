@@ -67,6 +67,7 @@ class PeriodeController extends Controller
             'bidang' => ['Bidang', Bidang::class, [], [
                 'Nama Bidang' => fn ($i) => $i->nama_bidang, 'Maksimal Orang' => fn ($i) => $i->maksimal_orang ?? 'Tidak dibatasi']],
             'jabatan' => ['Jabatan', JabatanBidang::class, [], ['Nama Jabatan' => fn ($i) => $i->nama_jabatan]],
+            'kelompok' => ['Kelompok', \App\Models\Kelompok::class, [], ['Nama' => fn ($i) => $i->nama, 'Keterangan' => fn ($i) => $i->keterangan ?? '-']],
             'foto-ksb' => ['Foto KSB', FotoKsb::class, [], ['Nama' => fn ($i) => $i->nama, 'Jabatan' => fn ($i) => $i->jabatan]],
             'program-kerja' => ['Program Kerja', ProgramKerja::class, ['bidang'], [
                 'Program' => fn ($i) => $i->name, 'Bidang' => $rel('bidang', 'nama_bidang')]],
@@ -88,10 +89,17 @@ class PeriodeController extends Controller
         $tanpaScope = fn ($q) => $q->withoutGlobalScope('periode');
         $diPeriode = fn ($m) => $m::withoutGlobalScope('periode')->where('periode_id', $periode->id);
 
-        $baris = $diPeriode($model)->with(array_fill_keys($relasi, $tanpaScope))->latest('id')->paginate(25)->withQueryString();
+        $query = $diPeriode($model)->with(array_fill_keys($relasi, $tanpaScope))->latest('id');
+        // Pengurus dikelompokkan per bidang di view, jadi diambil semua (satu periode hanya puluhan orang).
+        if ($aktif === 'bidang') {
+            $query->withCount(['pengurus' => $tanpaScope]);
+        }
+        $baris = $aktif === 'pengurus' ? $query->get() : $query->paginate(24)->withQueryString();
         $jumlah = array_map(fn ($t) => $diPeriode($t[1])->count(), $semua);
+        // Jumlah pemegang tiap jabatan (tab Jabatan).
+        $pemegang = $aktif === 'jabatan' ? $diPeriode(AnggotaBidang::class)->pluck('jabatans_id')->countBy() : collect();
 
-        return view('pages.admin.periode.show', compact('periode', 'semua', 'aktif', 'kolom', 'baris', 'jumlah'));
+        return view('pages.admin.periode.show', compact('periode', 'semua', 'aktif', 'kolom', 'baris', 'jumlah', 'pemegang'));
     }
 
     public function pilih(Request $request)
@@ -100,6 +108,6 @@ class PeriodeController extends Controller
         $data = $request->validate(['periode_id' => 'required|exists:periodes,id']);
         session(['periode_id' => (int) $data['periode_id']]);
 
-        return back();
+        return back()->with('info', 'Menampilkan data periode '.\App\Models\Periode::find($data['periode_id'])->label().'.');
     }
 }

@@ -24,7 +24,12 @@ class RenunganController extends BaseController
     public function update(Request $request, $id)
     {
         $data = RenunganHarian::findOrFail($id);
-        $renungan = $request->all();
+        $renungan = $request->validate([
+            'judul' => 'nullable|string|max:255',
+            'ayat' => 'nullable|string|max:255',
+            'isi' => 'nullable|string',
+            'url_youtube' => 'nullable|string|max:500',
+        ]);
 
         $data->update($renungan);
 

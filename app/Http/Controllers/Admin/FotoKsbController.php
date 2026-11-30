@@ -81,12 +81,8 @@ class FotoKsbController extends Controller
      */
     public function update(KsbRequest $request, $id)
     {
-        $data = $request->all();
+        $data = $request->validated(); // aturan di KsbRequest
         $ksb = FotoKsb::findOrFail($id);
-
-        $this->validate($request, [
-            'foto' => 'max:5120'
-        ]);
 
         if ($request->hasFile('foto')) {
             if($ksb->foto){

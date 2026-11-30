@@ -1,80 +1,81 @@
 @extends('layouts.app')
 
 @section('title')
-    Gallery Kegiatan - PPGT Jemaat Satria Kasih
+    Galeri — PPGT Jemaat Satria Kasih
 @endsection
 
 @push('addon-style')
     <link rel="stylesheet" href="{{ asset('lightbox/dist/css/lightbox.min.css') }}">
 @endpush
 
+@php
+    $bulan = fn ($k) => $k->created_at?->locale('id')->isoFormat('MMM YYYY');
+@endphp
+
 @section('content')
-    <section class="relative z-[2] mt-[100px]">
-        <div class="mx-auto max-w-[1220px] px-3">
-            <div class="mb-4 mt-12 flex flex-col items-center" data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="mb-2 inline-block border-b-4 border-brand pb-[5px] text-center font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Dokumentasi Kegiatan</h2>
-                <p class="mb-4 text-center text-gray-500">
-                    "Jangan lewatkan momen spesial kami! Lihat galeri foto kegiatan kami
-                    dan saksikan betapa serunya kami dalam melakukan berbagai aktivitas
-                    yang pasti akan membuat Anda terinspirasi."
-                </p>
-            </div>
-
-            <details data-kegiatan-menu class="relative z-20 w-full md:w-fit" data-aos="fade-up" data-aos-duration="2000">
-                <summary
-                    class="flex min-w-[260px] cursor-pointer list-none items-center justify-between gap-4 rounded bg-brand px-5 py-4 text-xs font-semibold uppercase tracking-[1.2px] text-white shadow-[0_4px_12px_rgba(0,0,0,0.1)] [&::-webkit-details-marker]:hidden">
-                    <span>Pilih Kegiatan</span><i class="fa-solid fa-earth-asia text-base"></i>
-                </summary>
-                <ul
-                    class="absolute left-0 top-full mt-3 max-h-80 w-full overflow-y-auto rounded bg-white text-left shadow-[0_4px_12px_rgba(0,0,0,0.1)]">
-                    @foreach ($kegiatan as $item)
-                        <li class="px-5 text-[#666]">
-                            <a href="#" data-kegiatan="{{ $item->id }}"
-                                class="block border-b border-black/5 py-4 text-[0.7rem] hover:text-brand">{{ $item->name }}</a>
-                        </li>
-                    @endforeach
-                </ul>
-            </details>
-
-            @foreach ($kegiatan as $index => $kegiatanItem)
-                <div data-kegiatan-page="{{ $kegiatanItem->id }}" @if ($index !== 0) hidden @endif>
-                    <h3 class="mb-2 mt-6 text-center text-base font-light md:text-2xl" data-aos="fade-up"
-                        data-aos-duration="1000">{{ $kegiatanItem->name }}</h3>
-                    <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
-                        @php
-                            $incrementProduct = 0;
-                            $photos = $gallery[$kegiatanItem->id]->pluck('photo')->push($kegiatanItem->photo);
-                        @endphp
-                        @foreach ($photos as $photo)
-                            <a href="{{ $photo }}" data-lightbox="kegiatan-{{ $kegiatanItem->id }}"
-                                data-title="{{ $kegiatanItem->name }}" data-aos="fade-up"
-                                data-aos-delay="{{ $incrementProduct += 100 }}">
-                                <img src="{{ $photo }}" alt="{{ $kegiatanItem->name }}"
-                                    class="h-[300px] w-full cursor-pointer rounded-[5px] object-cover shadow-[0.3rem_0.4rem_0.4rem_rgba(0,0,0,0.1)] transition-all duration-300 hover:scale-[1.03]" />
-                            </a>
-                        @endforeach
-                    </div>
+    <div class="font-beranda text-pub-ink antialiased">
+        <section class="bg-pub-bg pt-16">
+            <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+                <div class="flex max-w-2xl flex-col gap-1">
+                    <h1 class="pub-h1">Dokumentasi Kegiatan</h1>
+                    <p class="pub-desk">Jangan lewatkan momen spesial kami. Lihat galeri foto kegiatan dan kebersamaan pemuda PPGT Jemaat Satria Kasih.</p>
                 </div>
-            @endforeach
-        </div>
-    </section>
+
+                @if ($album->isNotEmpty())
+                    {{-- Album bisa banyak: satu baris yang bisa digeser, bukan menumpuk ke bawah --}}
+                    <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" aria-label="Pilih album">
+                        <a href="{{ route('gallery') }}" class="pub-pill {{ $pilih ? '' : 'pub-pill-aktif' }}">Semua Album</a>
+                        @foreach ($album as $item)
+                            <a href="{{ route('gallery', ['kegiatan' => $item->id]) }}" class="pub-pill {{ $pilih?->id === $item->id ? 'pub-pill-aktif' : '' }}">{{ $item->name }}</a>
+                        @endforeach
+                    </nav>
+                @endif
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+            @if ($pilih)
+                <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="pub-h2">{{ $pilih->name }}</h2>
+                        <a href="{{ route('kegiatan-detail', $pilih->slug) }}" class="text-[13px] font-semibold text-pub hover:underline">Lihat detail kegiatan</a>
+                    </div>
+                    <span class="font-angka text-xs font-medium text-pub-muted">{{ $foto->count() }} Foto</span>
+                </div>
+                <div class="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($foto as $item)
+                        <a href="{{ $item->photo }}" data-lightbox="album" data-title="{{ $pilih->name }}" class="pub-kartu group overflow-hidden">
+                            <img src="{{ $item->photo }}" alt="Dokumentasi {{ $pilih->name }} {{ $loop->iteration }}" loading="lazy"
+                                class="h-56 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <div class="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @forelse ($album as $item)
+                        <a href="{{ route('gallery', ['kegiatan' => $item->id]) }}" class="pub-kartu group flex h-full flex-col overflow-hidden">
+                            <img src="{{ $item->photo }}" alt="{{ $item->name }}" loading="lazy"
+                                class="h-56 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">
+                            <div class="flex items-center justify-between gap-2 p-4">
+                                <div class="min-w-0">
+                                    <p class="text-base font-semibold">{{ $item->name }}</p>
+                                    <p class="text-[13px] text-pub-muted">{{ $item->galeri_count }} foto</p>
+                                </div>
+                                <span class="shrink-0 font-angka text-xs font-medium text-pub-sky">{{ $bulan($item) }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="text-sm text-pub-muted">Belum ada dokumentasi.</p>
+                    @endforelse
+                </div>
+            @endif
+        </section>
+    </div>
 @endsection
 
 @push('addon-script')
     <script src="{{ asset('lightbox/dist/js/lightbox.min.js') }}"></script>
     <script>
-        lightbox.option({
-            maxWidth: 800,
-            maxHeight: 600,
-        });
-
-        document.querySelectorAll('[data-kegiatan]').forEach((link) => link.addEventListener('click', (e) => {
-            e.preventDefault();
-            document.querySelectorAll('[data-kegiatan-page]').forEach((page) => page.hidden = page.dataset.kegiatanPage !== link.dataset.kegiatan);
-            document.querySelector('[data-kegiatan-menu]').open = false;
-            AOS.refresh();
-        }));
+        lightbox.option({ maxWidth: 1000, maxHeight: 700 });
     </script>
 @endpush

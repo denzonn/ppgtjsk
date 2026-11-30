@@ -70,7 +70,7 @@
                                         <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">save</span> Simpan
                                     </button>
                                     @if ($custom)
-                                        <button type="submit" form="reset-{{ $key }}" onclick="return confirm('Kembalikan {{ $label }} ke gambar bawaan?')"
+                                        <button type="submit" form="reset-{{ $key }}" data-konfirmasi-judul="Kembalikan ke gambar bawaan?" data-konfirmasi="{{ $label }} akan memakai gambar bawaan situs lagi." data-konfirmasi-ya="Ya, kembalikan" data-konfirmasi-jenis="bahaya"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-admin-border px-3 py-1.5 text-xs font-semibold text-admin-text transition-colors hover:bg-admin-body hover:text-admin-heading">
                                             <span class="material-symbols-outlined text-[15px]!" aria-hidden="true">restart_alt</span> Kembalikan bawaan
                                         </button>

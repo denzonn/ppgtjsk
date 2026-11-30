@@ -7,6 +7,7 @@ use App\Casts\PublicUrl;
 use App\Http\Controllers\Controller;
 use App\Models\GalleryKegiatan;
 use App\Models\Kegiatan;
+use App\Models\Periode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,10 +20,14 @@ class GalleryKegiatanController extends Controller
      */
     public function index()
     {
-        $gallery = GalleryKegiatan::all();
+        $tahun = Periode::tahunDipilih();
+        $semua = GalleryKegiatan::with('kegiatan.program')->latest()->get();
 
         return view('pages.admin.gallery.index', [
-            'gallery' => $gallery,
+            'gallery' => $tahun ? $semua->filter(fn ($g) => $g->kegiatan?->tahun == $tahun) : $semua,
+            'perTahun' => $semua->countBy(fn ($g) => $g->kegiatan?->tahun),
+            'tahun' => $tahun,
+            'periode' => Periode::aktif(),
         ]);
     }
 
@@ -33,10 +38,9 @@ class GalleryKegiatanController extends Controller
      */
     public function create()
     {
-        $kegiatan =  Kegiatan::all();
-
         return view('pages.admin.gallery.create', [
-            'kegiatan' => $kegiatan,
+            'kegiatan' => Kegiatan::withCount('galeri')->orderByDesc('tahun')->orderBy('name')->get(),
+            'periode' => Periode::aktif(),
         ]);
     }
 
@@ -73,7 +77,7 @@ class GalleryKegiatanController extends Controller
             }
         }
 
-        return redirect()->route('gallery-kegiatan.index');
+        return redirect()->route('gallery-kegiatan.index', ['tahun' => $kegiatan->tahun]);
     }
 
     /**

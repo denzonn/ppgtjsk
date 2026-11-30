@@ -24,13 +24,18 @@ class KsbRequest extends FormRequest
     public function rules()
     {
         return [
-            'nama' => 'required',
-            'jabatan' => 'required',
-            'foto' => 'image|mimes:jpeg,png,jpg,gif,svg|max:5120',
-            'motto' => 'required',
-            'instagram' => 'nullable',
-            'facebook' => 'nullable',
-            'whatsapp' => 'nullable',
+            'nama' => 'required|string|max:255',
+            'jabatan' => 'required|string|max:100',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'motto' => 'required|string',
+            'instagram' => 'nullable|string|max:255',
+            'facebook' => 'nullable|string|max:255',
+            'whatsapp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+ \-]+$/'],
         ];
+    }
+
+    public function messages()
+    {
+        return ['whatsapp.regex' => 'Nomor WhatsApp hanya boleh berisi angka (boleh memakai "+", spasi, atau "-").'];
     }
 }

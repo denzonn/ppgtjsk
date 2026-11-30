@@ -15,10 +15,14 @@ class JenisInventarisController extends Controller
      */
     public function index()
     {
-        $jenisInventaris = JenisInventaris::all();
+        $jenisInventaris = JenisInventaris::orderBy('nama')->get();
+        // [jenis_id => [jumlah jenis barang, total unit]]
+        $isi = \App\Models\Inventaris::get(['jenis_id', 'jumlah'])->groupBy('jenis_id')
+            ->map(fn ($g) => [$g->count(), $g->sum(fn ($i) => (int) $i->jumlah)]);
 
         return view('pages.admin.inventaris.jenis.index', [
-            'jenisInventaris' => $jenisInventaris
+            'jenisInventaris' => $jenisInventaris,
+            'isi' => $isi,
         ]);
     }
 
@@ -40,9 +44,7 @@ class JenisInventarisController extends Controller
      */
     public function store(Request $request)
     {
-        JenisInventaris::create([
-            'nama' => $request->nama,
-        ]);
+        JenisInventaris::create($request->validate(['nama' => 'required|string|max:255']));
 
         return redirect()->route('jenis-inventaris.index');
     }
@@ -82,9 +84,7 @@ class JenisInventarisController extends Controller
      */
     public function update(Request $request, $id)
     {
-        JenisInventaris::findOrFail($id)->update([
-            'nama' => $request->nama,
-        ]);
+        JenisInventaris::findOrFail($id)->update($request->validate(['nama' => 'required|string|max:255']));
 
         return redirect()->route('jenis-inventaris.index');
     }

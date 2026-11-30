@@ -45,7 +45,7 @@ class KegiatanMingguanController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         KegiatanMingguan::create($data);
 
@@ -73,7 +73,7 @@ class KegiatanMingguanController extends Controller
     {
         $kegiatanMingguan = KegiatanMingguan::findOrFail($id);
 
-        $kegiatan = Kegiatan::all()->except($kegiatanMingguan->kegiatan_id);
+        $kegiatan = Kegiatan::all();
 
         return view('pages.admin.kegiatan_mingguan.edit', [
             'kegiatanMingguan' => $kegiatanMingguan,
@@ -90,7 +90,7 @@ class KegiatanMingguanController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         KegiatanMingguan::findOrFail($id)->update($data);
 
@@ -108,5 +108,16 @@ class KegiatanMingguanController extends Controller
         KegiatanMingguan::findOrFail($id)->delete();
 
         return redirect()->route('kegiatan-mingguan.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'kegiatan_id' => 'required|integer|exists:kegiatans,id',
+            'tanggal' => 'required|date',
+            'waktu' => 'required|date_format:H:i',
+            'tempat' => 'required|string|max:255',
+            'maps' => 'nullable|url|max:500',
+        ]);
     }
 }

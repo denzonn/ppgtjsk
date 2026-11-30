@@ -22,7 +22,7 @@ class KeuanganController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        $piutang = PiutangKeuangan::where('status', 'Belum Lunas')->sum('jumlah');
+        $piutang = PiutangKeuangan::where('status', 'Belum Lunas')->pluck('jumlah')->sum(fn ($j) => nominal($j));
 
         return view('pages.admin.keuangan.index', compact('keuangan', 'piutang'));
     }

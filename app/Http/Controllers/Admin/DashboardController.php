@@ -61,8 +61,11 @@ class DashboardController extends Controller
         $luarWilayah = DataAnggota::where('domisili', 'Di Luar Wilayah Pelayanan')->count();
 
         // Wilayah 
-        $kelompok1 = DataAnggota::where('wilayah', '1')->count();
-        $kelompok2 = DataAnggota::where('wilayah', '2')->count();
+        // Kelompok dari menu Kelompok (termasuk yang belum ada anggotanya) + kelompok lain yang masih
+        // tercatat di data anggota, supaya tidak ada anggota yang tidak terhitung.
+        $hitung = DataAnggota::selectRaw("COALESCE(NULLIF(wilayah, ''), 'Tanpa kelompok') as k, COUNT(*) as n")->groupBy('k')->pluck('n', 'k');
+        $perKelompok = \App\Models\Kelompok::pilihan()->pluck('nama')->mapWithKeys(fn ($n) => [$n => (int) ($hitung[$n] ?? 0)])
+            ->union($hitung->map(fn ($n) => (int) $n))->all();
 
         //Goldar
         $a = DataAnggota::where('golongan_darah', 'A')->count();
@@ -108,8 +111,7 @@ class DashboardController extends Controller
             'tot' => $tot,
             'dalamWilayah' => $dalamWilayah,
             'luarWilayah' => $luarWilayah,
-            'kelompok1' => $kelompok1,
-            'kelompok2' => $kelompok2,
+            'perKelompok' => $perKelompok,
             'a' => $a,
             'b' => $b,
             'ab' => $ab,

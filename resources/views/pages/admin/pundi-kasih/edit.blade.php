@@ -1,57 +1,51 @@
 @extends('layouts.admin')
 
-@section('title')
-    Admin Pundi Kasih
-@endsection
+@section('title', 'Admin Pundi Kasih')
 
 @section('content')
-    <div class="mx-auto w-full max-w-5xl">
-        <div class="overflow-hidden rounded-xl bg-white border border-admin-border">
-            <div class="flex items-center gap-4 border-b border-admin-border bg-admin-light/60 px-5 py-4 md:px-6">
-                <a href="{{ route('pundi-kasih.index') }}" title="Kembali"
-                    class="grid size-8 shrink-0 place-items-center rounded-lg border border-admin-border bg-white text-admin-text transition-colors hover:text-admin-heading"><i class="bx bx-arrow-back text-xl"></i></a>
-                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-admin text-lg text-white"><i class="bx bx-donate-heart"></i></span>
-                <div>
-                    <p class="font-mono text-[10px] uppercase tracking-wider text-admin">Ubah data</p>
-                    <h1 class="text-base font-bold text-admin-heading">Pundi Kasih</h1>
-                </div>
-            </div>
-            <div class="p-5 md:p-6">
-                @if ($errors->any())
-                    <div class="mb-6 rounded-xl p-4 [&_ul]:list-disc [&_ul]:pl-5 bg-danger-50 text-danger-700 ring-1 ring-danger-200">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+    <x-admin.form :kembali="route('pundi-kasih.index')" label="Rekening Persembahan Digital" judul="Edit Rekening Pundi Kasih">
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <form action="{{ route('pundi-kasih.update', $data->id) }}" method="POST" class="f-kartu lg:col-span-7">
+                @csrf
+                @method('put')
+                <div class="flex items-center justify-between gap-3 rounded-[10px] bg-slate-50 p-4">
+                    <div class="flex items-center gap-3">
+                        <span class="grid size-10 place-items-center rounded-[10px] bg-ink-50 text-ink-500"><span class="material-symbols-outlined text-[20px]!">account_balance</span></span>
+                        <div>
+                            <p class="f-eyebrow">Bank Terpilih</p>
+                            <p class="text-sm font-bold text-admin-heading">{{ $data->bank->name }}</p>
+                        </div>
                     </div>
-                @endif
-                <form action="{{ route('pundi-kasih.update', $data->id) }}" method="POST" >
-                    @csrf
-                    @method('put')
-                    <label for="pertanyaan" class="inline-block mb-2 text-sm font-semibold text-admin-heading">Nama Bank : {{ $data->bank->name }} </label>
-                        <br>
-                    <label for="no_rek" class="inline-block mb-2 text-sm font-semibold text-admin-heading">No Rekening <span class="font-bold text-danger-500">*</label>
-                    <input type="text" name="no_rek" id="no_rek" class="block w-full rounded-lg border border-admin-border bg-slate-50/60 px-4 py-2.5 text-[0.9375rem] leading-[1.53] text-admin-heading outline-none transition placeholder:text-slate-400 focus:border-admin focus:bg-white focus:ring-2 focus:ring-admin-light disabled:bg-slate-100 mb-6"
-                        value="{{ $data->no_rek }}">
+                    <span class="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-600">Tampil di Beranda</span>
+                </div>
+                <label class="f-label">
+                    <span>Nomor Rekening <span class="f-wajib">*</span></span>
+                    <input type="text" name="no_rek" id="no_rek" class="f-input f-mono" placeholder="mis. 1520012345678" value="{{ old('no_rek', $data->no_rek) }}" data-pratinjau="rek" required>
+                </label>
+                <label class="f-label">
+                    <span>Atas Nama <span class="f-wajib">*</span></span>
+                    <input type="text" name="atas_nama" id="atas_nama" class="f-input" placeholder="mis. PPGT Jemaat Satria Kasih" value="{{ old('atas_nama', $data->atas_nama) }}" data-pratinjau="an" required>
+                </label>
+                <div class="f-aksi">
+                    <a href="{{ route('pundi-kasih.index') }}" class="btn-batal">Batal</a>
+                    <button type="submit" class="btn-simpan"><span class="material-symbols-outlined text-[18px]!">save</span>Simpan Rekening</button>
+                </div>
+            </form>
 
-                    <label for="atas_nama" class="inline-block mb-2 text-sm font-semibold text-admin-heading">Atas Nama <span class="font-bold text-danger-500">*</label>
-                    <input type="text" name="atas_nama" id="atas_nama" class="block w-full rounded-lg border border-admin-border bg-slate-50/60 px-4 py-2.5 text-[0.9375rem] leading-[1.53] text-admin-heading outline-none transition placeholder:text-slate-400 focus:border-admin focus:bg-white focus:ring-2 focus:ring-admin-light disabled:bg-slate-100 mb-6"
-                        value="{{ $data->atas_nama }}">
-
-                    <button type="submit" class="block w-full rounded-lg text-center text-sm font-semibold transition-colors px-5 py-2.5 bg-admin text-white hover:bg-admin-dark mt-6!">Simpan</button>
-                </form>
-            </div>
+            <aside class="flex flex-col gap-4 rounded-2xl bg-ink-800 p-6 text-white lg:col-span-5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider">Kartu Pundi Kasih</span>
+                    <span class="material-symbols-outlined text-[22px]!">credit_card</span>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400">{{ $data->bank->name }}</p>
+                    <p class="mt-1 break-all font-mono text-xl tracking-wider" data-pratinjau-isi="rek" data-kosong="0000 0000 0000"></p>
+                </div>
+                <div class="flex items-center justify-between border-t border-ink-700 pt-2">
+                    <span class="truncate text-sm font-semibold" data-pratinjau-isi="an" data-kosong="Atas nama"></span>
+                    <span class="text-xs text-slate-400">Salin</span>
+                </div>
+            </aside>
         </div>
-    </div>
+    </x-admin.form>
 @endsection
-
-@push('addon-script')
-    <script>
-        ClassicEditor
-            .create(document.querySelector('#jawaban'))
-            .catch(error => {
-                console.error(error);
-            });
-    </script>
-@endpush

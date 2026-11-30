@@ -1,52 +1,50 @@
 @extends('layouts.admin')
 
-@section('title')
-    Admin Profil
-@endsection
+@section('title', 'Admin Sekilas Anggota')
 
 @section('content')
-    <div class="mx-auto w-full max-w-5xl">
-        <div class="overflow-hidden rounded-xl bg-white border border-admin-border">
-            <div class="flex items-center gap-4 border-b border-admin-border bg-admin-light/60 px-5 py-4 md:px-6">
-                <a href="{{ route('sekilas-anggota.index') }}" title="Kembali"
-                    class="grid size-8 shrink-0 place-items-center rounded-lg border border-admin-border bg-white text-admin-text transition-colors hover:text-admin-heading"><i class="bx bx-arrow-back text-xl"></i></a>
-                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-admin text-lg text-white"><i class="bx bx-note"></i></span>
+    <x-admin.form :kembali="route('sekilas-anggota.index')" label="Ubah Data Layanan Kasih" judul="Edit Sekilas Anggota" lebar="6xl">
+        <x-slot:aksi>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1.5 text-xs font-semibold text-success-700">
+                <span class="material-symbols-outlined text-[16px]!">visibility</span>Tayang di Halaman Publik
+            </span>
+        </x-slot:aksi>
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <form action="{{ route('sekilas-anggota.update', $data->id) }}" method="POST" class="f-kartu lg:col-span-7">
+                @csrf
+                @method('PUT')
                 <div>
-                    <p class="font-mono text-[10px] uppercase tracking-wider text-admin">Ubah data</p>
-                    <h1 class="text-base font-bold text-admin-heading">Sekilas Anggota</h1>
+                    <h2 class="text-base font-semibold text-admin-heading">Konten Pengumuman &amp; Kontak Kelompok</h2>
+                    <p class="mt-1 text-[13px] text-slate-500">Teks ini tampil di bagian Sekilas Anggota supaya anggota mudah menghubungi pengurus kelompok untuk layanan kasih maupun pelayanan ibadah.</p>
                 </div>
-            </div>
-            <div class="p-6" id="profil">
-                @if ($errors->any())
-                    <div class="mb-6 rounded-xl p-4 [&_ul]:list-disc [&_ul]:pl-5 bg-danger-50 text-danger-700 ring-1 ring-danger-200">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                <textarea name="description" id="description" rows="8" class="f-input" data-pratinjau="isi">{!! old('description', $data->description) !!}</textarea>
+                <div class="f-info"><span class="material-symbols-outlined text-[18px]! text-ink-500">info</span>Pastikan nomor WhatsApp pengurus kelompok aktif dan ditulis lengkap agar anggota baru langsung bisa terhubung.</div>
+                <div class="f-aksi">
+                    <a href="{{ route('sekilas-anggota.index') }}" class="btn-batal">Batal</a>
+                    <button type="submit" class="btn-simpan"><span class="material-symbols-outlined text-[18px]!">save</span>Simpan Perubahan</button>
+                </div>
+            </form>
+
+            <aside class="f-kartu-sm lg:col-span-5">
+                <div class="flex items-center justify-between">
+                    <span class="f-eyebrow text-ink-500!">Pratinjau Tampilan Anggota</span>
+                    <span class="rounded-full bg-ink-50 px-2.5 py-0.5 text-xs font-medium text-ink-600">Live</span>
+                </div>
+                <div class="flex flex-col gap-4 rounded-2xl bg-ink-800 p-6 text-white">
+                    <div class="flex items-center gap-2.5">
+                        <span class="grid size-9 place-items-center rounded-[10px] bg-ink-700"><span class="material-symbols-outlined text-[20px]!">volunteer_activism</span></span>
+                        <div>
+                            <p class="text-xs uppercase tracking-wider text-slate-400">Layanan Kasih &amp; Pelayanan</p>
+                            <h3 class="text-sm font-semibold">Sekilas Anggota PPGT</h3>
+                        </div>
                     </div>
-                @endif
-                <form action="{{ route('sekilas-anggota.update', $data->id) }}" method="POST"
-                    enctype="multipart/form-data">
-                    @csrf
-                    @method('PUT')
-
-                    <label for="content" class="inline-block mb-2 text-sm font-semibold text-admin-heading">Description</label>
-                    <textarea name="description" id="description" cols="30" rows="10" class="block w-full rounded-lg border border-admin-border bg-slate-50/60 px-4 py-2.5 text-[0.9375rem] leading-[1.53] text-admin-heading outline-none transition placeholder:text-slate-400 focus:border-admin focus:bg-white focus:ring-2 focus:ring-admin-light disabled:bg-slate-100">{!! $data->description !!}</textarea>
-
-                    <button type="submit" class="block w-full rounded-lg text-center text-sm font-semibold transition-colors px-5 py-2.5 bg-admin text-white hover:bg-admin-dark mt-6!">Ubah</button>
-                </form>
-            </div>
+                    <p class="text-[13px] leading-relaxed" data-pratinjau-isi="isi" data-kosong="Informasi layanan kasih dan kontak pengurus kelompok akan tampil di sini."></p>
+                </div>
+            </aside>
         </div>
-    </div>
+    </x-admin.form>
 @endsection
 
 @push('addon-script')
-    <script>
-        ClassicEditor
-            .create(document.querySelector('#description'))
-            .catch(error => {
-                console.error(error);
-            });
-    </script>
+    @include('pages.admin.partials.editor', ['pilih' => '#description'])
 @endpush

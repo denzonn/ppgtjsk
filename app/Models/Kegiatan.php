@@ -24,13 +24,34 @@ class Kegiatan extends Model
         'description',
         'photo',
         'link_drive',
-        'checked'
+        'checked',
+        'tahun',
     ];
+
+    protected static function booted(): void
+    {
+        // Tahun kegiatan = tahun program kerjanya.
+        static::saving(function (self $k) {
+            if ($k->program_id && ($k->isDirty('program_id') || ! $k->tahun)) {
+                $k->tahun = ProgramKerja::withoutGlobalScopes()->whereKey($k->program_id)->value('tahun') ?? $k->tahun;
+            }
+        });
+    }
+
+    public function galeri()
+    {
+        return $this->hasMany(GalleryKegiatan::class, 'kegiatan_id', 'id');
+    }
 
     /** URL lengkap berbasis APP_URL saat dibaca; database tetap menyimpan path relatif. */
     protected $casts = [
         'photo' => PublicUrl::class,
     ];
+
+    public function bidang()
+    {
+        return $this->belongsTo(Bidang::class, 'bidang_id');
+    }
 
     public function program()
     {

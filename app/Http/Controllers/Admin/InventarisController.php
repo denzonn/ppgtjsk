@@ -48,11 +48,8 @@ class InventarisController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
-        $this->validate($request, [
-            'photo' => 'required|image|max:5012',
-        ]);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -89,7 +86,7 @@ class InventarisController extends Controller
     {
         $inventaris = Inventaris::findOrFail($id);
 
-        $jenisInventaris = JenisInventaris::all()->except($inventaris->jenis_inventaris_id);
+        $jenisInventaris = JenisInventaris::all();
 
         $keterangan = [
             'Baik' => 'Baik',
@@ -116,7 +113,7 @@ class InventarisController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $inventaris = Inventaris::findOrFail($id);
 
         if ($request->hasFile('photo')) {
@@ -163,6 +160,18 @@ class InventarisController extends Controller
 
         return view('pages.admin.inventaris.print', [
             'inventaris' => $inventaris,
+        ]);
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'nama' => 'required|string|max:255',
+            'kode' => 'nullable|string|max:50',
+            'jenis_id' => 'required|integer|exists:jenis_inventaris,id',
+            'jumlah' => 'required|integer|min:0',
+            'keterangan' => 'required|in:Baik,Rusak,Hilang',
+            'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
     }
 }

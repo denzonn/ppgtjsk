@@ -4,115 +4,79 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Models\Periode;
 use App\Models\ProgramKerja;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProgramKerjaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $program = ProgramKerja::all();
+        $tahun = Periode::tahunDipilih();
+        $semua = ProgramKerja::with('bidang')->withCount('kegiatan')->orderBy('tahun')->orderBy('name')->get();
 
         return view('pages.admin.program-kerja.index', [
-            'program' => $program
+            'program' => $tahun ? $semua->where('tahun', $tahun) : $semua,
+            'perTahun' => $semua->countBy('tahun'),
+            'tahun' => $tahun,
+            'periode' => Periode::aktif(),
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
-        $bidang = Bidang::all();
-
-        return view('pages.admin.program-kerja.create', [
-            'bidang' => $bidang
-        ]);
+        return view('pages.admin.program-kerja.create', ['bidang' => Bidang::all(), 'periode' => Periode::aktif()]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         Bidang::pastikanAda($request->bidang_id, 'bidang_id', 'Bidang tidak ditemukan di periode ini.');
+        $data = $this->valid($request);
+        $program = ProgramKerja::create($data);
 
-        ProgramKerja::create([
-            'name' => $request->name,
-            'bidang_id' => $request->bidang_id,
-            'description' => $request->description,
-        ]);
-
-        return redirect()->route('program-kerja.index');
+        return redirect()->route('program-kerja.index', ['tahun' => $program->tahun]);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
         //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
-        $program = ProgramKerja::findOrFail($id);
-
         return view('pages.admin.program-kerja.edit', [
-            'program' => $program,
-            'bidang' => Bidang::all()->except($program->bidang_id)
+            'program' => ProgramKerja::findOrFail($id),
+            'bidang' => Bidang::all(),
+            'periode' => Periode::aktif(),
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
         Bidang::pastikanAda($request->bidang_id, 'bidang_id', 'Bidang tidak ditemukan di periode ini.');
+        $program = ProgramKerja::findOrFail($id);
+        $program->update($this->valid($request));
 
-        ProgramKerja::findOrFail($id)->update([
-            'name' => $request->name,
-            'bidang_id' => $request->bidang_id,
-            'description' => $request->description,
-        ]);
-
-        return redirect()->route('program-kerja.index');
+        return redirect()->route('program-kerja.index', ['tahun' => $program->tahun]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        ProgramKerja::findOrFail($id)->delete();
+        $program = ProgramKerja::findOrFail($id);
+        $program->delete();
 
-        return redirect()->route('program-kerja.index');
+        return redirect()->route('program-kerja.index', ['tahun' => $program->tahun]);
+    }
+
+    /** Tahun wajib di dalam rentang periode aktif. */
+    private function valid(Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'bidang_id' => 'required',
+            'description' => 'nullable|string',
+            'tahun' => ['required', 'integer', Rule::in(Periode::aktif()?->daftarTahun() ?? [now()->year])],
+        ], ['tahun.in' => 'Tahun harus di dalam masa periode.']);
     }
 }

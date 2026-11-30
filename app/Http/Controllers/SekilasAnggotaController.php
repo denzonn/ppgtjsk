@@ -73,7 +73,7 @@ class SekilasAnggotaController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $request->validate(['description' => 'required|string']);
         $sekilasAnggota = SekilasAnggota::findOrFail($id);
 
         $sekilasAnggota->update($data);

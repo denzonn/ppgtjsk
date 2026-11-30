@@ -5,21 +5,40 @@
 @endsection
 
 @section('content')
-    <div class="py-2.5 pl-2.5 md:p-5 pt-6! pb-0! text-center">
-        <h3 class="mb-2 font-medium leading-[1.1] text-admin-heading text-[1.625rem]">Print Data Inventaris PPGT JSK</h3>
-    </div>
-    <div class="mx-auto w-full max-w-5xl">
-        <div class="overflow-hidden rounded-xl bg-white border border-admin-border">
-            <div class="flex items-center gap-4 border-b border-admin-border bg-slate-50 px-6 py-5 md:px-8">
-                <a href="{{ route('inventaris.index') }}" title="Kembali"
-                    class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-slate-500 border border-admin-border transition hover:text-slate-600"><i class="bx bx-arrow-back text-xl"></i></a>
-                <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-slate-500 text-2xl text-white"><i class="bx bx-package"></i></span>
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-600">Cetak / ekspor</p>
-                    <h1 class="text-xl font-semibold text-admin-heading">Data Inventaris PPGT</h1>
-                </div>
+    @php
+        $kondisi = $inventaris->countBy('keterangan');
+    @endphp
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <div class="flex items-center gap-4">
+            <a href="{{ route('inventaris.index') }}" aria-label="Kembali"
+                class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-admin-border bg-white text-slate-500 transition-colors hover:bg-ink-50 hover:text-ink-600">
+                <span class="material-symbols-outlined text-[18px]!">arrow_back</span>
+            </a>
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-ink-500">Cetak &amp; Ekspor Aset</p>
+                <h1 class="text-2xl font-bold tracking-tight text-admin-heading">Laporan Data Inventaris PPGT JSK</h1>
             </div>
-            <div class="p-6 md:p-8">
+        </div>
+        <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Jenis Barang</span>
+                    <p class="text-xl font-bold tabular-nums text-admin-heading">{{ $inventaris->count() }} Item</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Total Unit</span>
+                    <p class="text-xl font-bold tabular-nums text-admin-heading">{{ $inventaris->sum('jumlah') }} Unit</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Kondisi Baik</span>
+                    <p class="text-xl font-bold tabular-nums text-success-600">{{ $kondisi['Baik'] ?? 0 }} Item</p>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl border border-admin-border bg-white p-4">
+                    <span class="f-eyebrow">Rusak / Hilang</span>
+                    <p class="text-xl font-bold tabular-nums text-bronze-500">{{ ($kondisi['Rusak'] ?? 0) + ($kondisi['Hilang'] ?? 0) }} Item</p>
+                </div>
+        </section>
+        <div class="overflow-hidden rounded-2xl border border-admin-border bg-white">
+            <div class="p-4 md:p-6">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-[0.9375rem] [&_td]:border-b [&_td]:border-admin-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:border-b [&_th]:border-admin-border [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-admin-heading [&_tbody_tr:nth-of-type(odd)]:bg-[#f9fafb]" id="print">
                         <thead>

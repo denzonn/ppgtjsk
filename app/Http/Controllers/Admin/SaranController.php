@@ -86,6 +86,8 @@ class SaranController extends Controller
      */
     public function destroy($id)
     {
-        //
+        Saran::findOrFail($id)->delete();
+
+        return back()->with('success', 'Saran dihapus.');
     }
 }

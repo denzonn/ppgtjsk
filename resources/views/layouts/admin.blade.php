@@ -37,28 +37,33 @@
 
         <div class="flex min-w-0 flex-1 flex-col">
             @include('includes.admin.navbar')
-            <main class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col p-6">
+            {{-- pb-24: ruang untuk tombol Panduan melayang supaya tidak menutupi pagination/tombol terakhir --}}
+            <main class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col p-6 pb-24">
+                @include('includes.admin.persiapan')
                 @yield('content')
             </main>
         </div>
     </div>
 
-    {{-- Notifikasi: flash "success" dari controller + sapaan sekali setelah login --}}
-    @php
-        $toast = session('success') ?? session('error');
-        if (!$toast && Auth::user()?->role == 'ADMIN' && !session('welcome_back')) {
-            session(['welcome_back' => true]);
-            $toast = 'Selamat datang kembali, ' . (Auth::user()->name ?? 'Admin');
-        }
-    @endphp
-    @if ($toast)
-        <div role="status"
-            class="invisible fixed bottom-6 right-6 z-[9999] flex max-w-sm items-center gap-3 overflow-hidden rounded-xl bg-admin-ink py-3 pl-3 pr-5 text-sm text-[#f1f0f4] opacity-0 animate-toast">
-            <span class="material-symbols-outlined text-[20px]! text-[#aec7f7]">check_circle</span>
-            <p>{{ $toast }}</p>
-            <span class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#aec7f7] animate-toast-bar"></span>
-        </div>
-    @endif
+    @include('includes.notif')
+
+    {{-- Panduan coach mark (resources/js/panduan.js). Akun baru wajib menyelesaikan tur pengenalan. --}}
+    @auth
+        <script type="application/json" data-panduan>{!! json_encode([
+            'uid' => Auth::id(),
+            'peran' => Auth::user()->isAdminUtama() ? 'utama' : 'periode',
+            'nama' => Auth::user()->name,
+            'periode' => Auth::user()->periode?->label(),
+            'wajib' => Auth::user()->panduan_selesai_at === null,
+            'halaman' => Route::currentRouteName(),
+            'selesai' => route('panduan.selesai'),
+        ], JSON_HEX_TAG) !!}</script>
+        <button type="button" data-panduan-buka data-tour="panduan"
+            class="fixed bottom-6 right-6 z-40 inline-flex items-center gap-1.5 rounded-full bg-admin px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-admin/30 transition-colors hover:bg-admin-dark">
+            <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">menu_book</span>
+            Panduan
+        </button>
+    @endauth
 
     @stack('prepend-script')
     @include('includes.admin.script')

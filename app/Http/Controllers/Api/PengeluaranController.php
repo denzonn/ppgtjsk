@@ -20,7 +20,7 @@ class PengeluaranController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -51,7 +51,7 @@ class PengeluaranController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $item = PengeluaranKeuangan::findOrFail($id);
 
 
@@ -84,5 +84,17 @@ class PengeluaranController extends BaseController
         $pengeluaran->delete();
 
         return $this->sendResponse($pengeluaran, 'Successfully delete pengeluaran');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'keterangan' => 'required|string|max:255',
+            'jumlah' => 'required|integer|min:1',
+            'tanggal' => 'required|date|before_or_equal:today',
+            'catatan' => 'nullable|string|max:1000',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

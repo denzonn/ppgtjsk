@@ -1,61 +1,59 @@
 @php
-    $h2 = 'mb-2 text-xl font-bold tracking-[0.1rem] text-white';
-    $p = 'text-[0.8rem] font-extralight tracking-[0.1rem] text-[#d2d2d2]';
+    $h3 = 'font-display text-lg font-semibold text-white';
     $linkTerkait = App\Models\LinkTerkait::all();
+    // Isian periode berjalan, atau terusan dari periode sebelumnya (diatur di admin > Beranda > Alamat & Kontak).
+    $kontak = App\Models\KontakSitus::berlaku(App\Models\Periode::berjalan());
 @endphp
-<footer class="relative mt-[60px] bg-navy pb-5 pt-[50px]">
-    <div class="mx-auto max-w-[1220px] px-3">
-        <div class="grid gap-6 lg:grid-cols-4">
-            <div>
-                <h2 class="{{ $h2 }}"><i class="fa-solid fa-location-dot"></i> Sekretariat</h2>
-                <p class="{{ $p }}">
-                    Jl. Satria Kasih, Paccerakkang, Kec. Biringkanaya, <br> Kota Makassar, Sulawesi Selatan 90245
-                    <br>
-                    (Masuk telkomas lalu belok kiri di samping funsit atau dallah)
-                </p>
+<footer class="{{ request()->is('/') ? '' : 'mt-16' }} bg-pub font-beranda text-white">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-12 md:grid-cols-12">
+        <div class="flex min-w-0 flex-col gap-2 md:col-span-5">
+            <div class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[20px]!" aria-hidden="true">location_on</span>
+                <h3 class="{{ $h3 }}">Sekretariat PPGT Satria Kasih</h3>
             </div>
-            <div class="h-[300px]">
-                <iframe class="size-full rounded-[5px] border-0"
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d511.2876245891922!2d119.51002568820536!3d-5.126553155109209!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dbefbd4168ca635%3A0x84a8435213577ec7!2sPPGT%20JEMAAT%20SATRIA%20KASIH!5e0!3m2!1sid!2sid!4v1682579163490!5m2!1sid!2sid"
-                    allowfullscreen="true" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-                </iframe>
-            </div>
-            <div>
-                <h2 class="{{ $h2 }}">Hubungi Kami</h2>
-                <p class="{{ $p }} leading-[35px]">
-                    <i class="fa-solid fa-phone"></i> Ketua : Resky Palimbinan
-                    <br>
-                    ( <a href="https://wa.me/6282346484775" class="text-white hover:text-[#b4b4b4]">082346484775</a> )
-                    <br>
-                    <i class="fa-solid fa-phone"></i> Sekretaris : Hardianto Tandiseno
-                    <br>
-                    ( <a href="https://wa.me/6285155032260" class="text-white hover:text-[#b4b4b4]">082346484775</a> )
-                </p>
-            </div>
-            <div>
-                <h2 class="{{ $h2 }}">Media Sosial</h2>
-                <p class="mb-4 flex gap-5 text-2xl leading-[35px]">
-                    <a href="https://www.instagram.com/ppgtsatriakasih?igsh=MWh0Y2lxdmp6YjB5eA==" target="_blank"
-                        class="text-white transition-transform duration-300 hover:-translate-y-[5px]"><i
-                            class="fa-brands fa-instagram"></i></a>
-                    <a href="https://www.youtube.com/@ppgtsatriakasih1038" target="_blank"
-                        class="text-white transition-transform duration-300 hover:-translate-y-[5px]"><i
-                            class="fa-brands fa-youtube"></i></a>
-                </p>
-                <h2 class="{{ $h2 }}">Link Terkait</h2>
-                <p class="{{ $p }} leading-[35px]">
-                    @forelse ($linkTerkait as $item)
-                        <a href="{{ $item->link }}" class="text-white hover:text-[#b4b4b4]">{{ $item->label }}</a>
-                        <br>
-                    @empty
-                        No Data
-                    @endforelse
-                </p>
+            <p class="max-w-prose text-[13px] leading-5 text-pretty text-white/80">
+                {{ $kontak->alamat }}{{ $kontak->petunjuk ? ' (' . $kontak->petunjuk . ')' : '' }}
+            </p>
+            @if ($kontak->maps_url)
+                <a href="{{ $kontak->maps_url }}" target="_blank" rel="noopener" class="text-[13px] font-semibold text-white hover:underline">Buka di Google Maps</a>
+            @endif
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-2 md:col-span-4">
+            <h3 class="{{ $h3 }}">Hubungi Kami</h3>
+            <div class="flex flex-col gap-1 text-[13px] text-white/85">
+                @foreach ($kontak->kontak ?? [] as $k)
+                    <p>{{ $k['jabatan'] ? $k['jabatan'] . ' (' . $k['nama'] . ')' : $k['nama'] }}@if ($k['wa']): <a href="https://wa.me/{{ \App\Models\KontakSitus::nomorWa($k['wa']) }}" target="_blank" rel="noopener"
+                            class="font-angka tabular-nums hover:underline">{{ \App\Models\KontakSitus::nomorTampil($k['wa']) }}</a>@endif</p>
+                @endforeach
+                @if ($kontak->instagram || $kontak->youtube)
+                    <p class="flex items-center gap-4 pt-1 text-lg">
+                        @if ($kontak->instagram)
+                            <a href="{{ $kontak->instagram }}" target="_blank" rel="noopener" aria-label="Instagram" class="hover:text-white"><i class="fa-brands fa-instagram"></i></a>
+                        @endif
+                        @if ($kontak->youtube)
+                            <a href="{{ $kontak->youtube }}" target="_blank" rel="noopener" aria-label="YouTube" class="hover:text-white"><i class="fa-brands fa-youtube"></i></a>
+                        @endif
+                    </p>
+                @endif
             </div>
         </div>
-        <hr class="mb-4 mt-[50px] border-gray-500">
-        <p class="text-center text-gray-400">
-            &copy; 2023 PPGT Jemaat Satria Kasih
-        </p>
+
+        <div class="flex min-w-0 flex-col gap-2 md:col-span-3">
+            <h3 class="{{ $h3 }}">Tautan Terkait</h3>
+            <ul class="flex flex-col gap-1 text-[13px] text-white/80">
+                @forelse ($linkTerkait as $item)
+                    <li><a href="{{ $item->link }}" target="_blank" rel="noopener" class="hover:text-white hover:underline">{{ $item->label }}</a></li>
+                @empty
+                    <li>Belum ada tautan.</li>
+                @endforelse
+            </ul>
+        </div>
+    </div>
+    <div class="bg-black/10">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-6 py-4 text-[13px] text-white/70">
+            <span>© {{ now()->year }} PPGT Jemaat Satria Kasih. Seluruh hak cipta dilindungi.</span>
+            <span>Gereja Toraja Jemaat Satria Kasih</span>
+        </div>
     </div>
 </footer>

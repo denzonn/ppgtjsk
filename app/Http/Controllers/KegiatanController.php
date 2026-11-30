@@ -5,38 +5,38 @@ namespace App\Http\Controllers;
 use App\Models\Bidang;
 use App\Models\GalleryKegiatan;
 use App\Models\Kegiatan;
+use App\Models\Periode;
 use Illuminate\Http\Request;
 
 class KegiatanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $bidang = Bidang::all();
+        // Sama seperti beranda: tampilkan periode yang sedang berjalan.
+        $pid = Periode::berjalan()?->id;
+        $bidang = Bidang::where('periode_id', $pid)->orderBy('id')->get();
+        $pilih = $bidang->firstWhere('id', (int) $request->query('bidang'));
 
-        // Pisahkan kegiatan berdasarkan bidang
-        $kegiatan = [];
-
-        foreach ($bidang as $item) {
-            $kegiatan[$item->id] = Kegiatan::where('bidang_id', $item->id)->get();
-        }
+        $kegiatan = Kegiatan::with(['program', 'bidang'])->withCount('galeri')
+            ->where('periode_id', $pid)
+            ->when($pilih, fn ($q) => $q->where('bidang_id', $pilih->id))
+            ->orderByDesc('checked')->latest()->get();
 
         return view('pages.kegiatan', [
             'kegiatan' => $kegiatan,
-            'bidang' => $bidang
+            'bidang' => $bidang,
+            'pilih' => $pilih,
         ]);
     }
 
-
     public function detail($slug)
     {
-        $kegiatan = Kegiatan::where('slug', $slug)->firstOrFail();
-        $gallery = GalleryKegiatan::where('kegiatan_id', $kegiatan->id)->take(6)->get();
-        $linkDrive = json_decode($kegiatan->link_drive);
+        $kegiatan = Kegiatan::with(['program', 'bidang'])->where('slug', $slug)->firstOrFail();
 
         return view('pages.kegiatan_detail', [
             'kegiatan' => $kegiatan,
-            'gallery' => $gallery,
-            'linkDrive' => $linkDrive
+            'gallery' => GalleryKegiatan::where('kegiatan_id', $kegiatan->id)->get(),
+            'linkDrive' => array_filter((array) json_decode((string) $kegiatan->link_drive)),
         ]);
     }
 }

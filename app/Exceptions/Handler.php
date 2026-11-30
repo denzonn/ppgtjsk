@@ -46,5 +46,8 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        // API selalu dijawab JSON (mis. kesalahan validasi → 422 {message, errors}), meski klien tidak mengirim Accept: application/json.
+        $this->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
     }
 }

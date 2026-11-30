@@ -40,10 +40,7 @@ class FaqController extends Controller
      */
     public function store(Request $request)
     {
-        faq::create([
-            'pertanyaan' => $request->pertanyaan,
-            'jawaban' => $request->jawaban,
-        ]);
+        faq::create($this->valid($request));
 
         return redirect()->route('faq.index');
     }
@@ -83,10 +80,7 @@ class FaqController extends Controller
      */
     public function update(Request $request, $id)
     {
-        faq::findOrFail($id)->update([
-            'pertanyaan' => $request->pertanyaan,
-            'jawaban' => $request->jawaban,
-        ]);
+        faq::findOrFail($id)->update($this->valid($request));
 
         return redirect()->route('faq.index');
     }
@@ -104,5 +98,13 @@ class FaqController extends Controller
         $faq->delete();
 
         return redirect()->route('faq.index');
+    }
+
+    private function valid(Request $request): array
+    {
+        return $request->validate([
+            'pertanyaan' => 'required|string|max:500',
+            'jawaban' => 'required|string',
+        ]);
     }
 }

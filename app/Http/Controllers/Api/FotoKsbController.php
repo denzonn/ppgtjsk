@@ -20,7 +20,7 @@ class FotoKsbController extends BaseController
         return $this->sendResponse($fotoKsb, 'Successfully get all Foto KSB');
     }
     public function update(KsbRequest $request, $id){
-        $data = $request->all();
+        $data = $request->validated(); // aturan di KsbRequest
         $fotoKsb = FotoKsb::findOrFail($id);
 
         if ($request->hasFile('foto')) {

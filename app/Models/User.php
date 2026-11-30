@@ -25,6 +25,7 @@ class User extends Authenticatable
         'periode_id',
         'dibuat_oleh',
         'data_anggota_id',
+        'akses',
     ];
 
     /**
@@ -44,6 +45,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'akses' => 'array',
     ];
 
     public function periode()
@@ -51,9 +53,28 @@ class User extends Authenticatable
         return $this->belongsTo(Periode::class);
     }
 
+    public function pembuat()
+    {
+        return $this->belongsTo(User::class, 'dibuat_oleh');
+    }
+
     public function isAdminUtama(): bool
     {
         return $this->role === 'ADMIN' && $this->periode_id === null;
+    }
+
+    /** Modul menu yang boleh dibuka (App\Support\Menu). akses null = semua. */
+    public function modulDiizinkan(): array
+    {
+        return $this->isAdminUtama() || $this->akses === null ? \App\Support\Menu::semua() : $this->akses;
+    }
+
+    /** Boleh membuka route ini? Dashboard & utilitas selalu boleh. */
+    public function bolehAkses(?string $route): bool
+    {
+        $modul = \App\Support\Menu::modulDari($route);
+
+        return $modul === null || in_array($modul, $this->modulDiizinkan(), true);
     }
 
     public function bolehMasuk(): bool

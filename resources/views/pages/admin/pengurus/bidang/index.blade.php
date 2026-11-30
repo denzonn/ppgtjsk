@@ -22,9 +22,6 @@
             </a>
         </header>
 
-        @if (session('error'))
-            <div class="rounded-xl p-4 bg-danger-50 text-danger-700">{{ session('error') }}</div>
-        @endif
         @if ($bidang->isEmpty() && \App\Models\Periode::aktif()?->sebelumnya())
             <form action="{{ route('bidang.salin-format') }}" method="POST">
                 @csrf
@@ -47,7 +44,7 @@
                         <form action="{{ route('bidang.destroy', $item->id) }}" method="POST">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" title="Hapus" onclick="return confirm('Apakah anda yakin ingin menghapus data ini?')"
+                            <button type="submit" title="Hapus" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
                                 class="flex size-8 items-center justify-center rounded-lg text-admin-text hover:bg-danger-50 hover:text-danger-600">
                                 <span class="material-symbols-outlined text-[17px]!" aria-hidden="true">delete</span></button>
                         </form>

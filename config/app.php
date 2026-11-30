@@ -69,7 +69,10 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Makassar', // WITA
+
+    // Token rahasia untuk /cron/ulang-tahun (cron berbasis URL). Kosong = link dimatikan.
+    'cron_token' => env('CRON_TOKEN'),
 
     /*
     |--------------------------------------------------------------------------
@@ -82,7 +85,7 @@ return [
     |
     */
 
-    'locale' => 'en',
+    'locale' => 'id',
 
     /*
     |--------------------------------------------------------------------------

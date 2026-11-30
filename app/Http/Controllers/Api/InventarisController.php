@@ -25,11 +25,8 @@ class InventarisController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
-        $this->validate($request, [
-            'photo' => 'required|image|max:3072',
-        ]);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -72,7 +69,7 @@ class InventarisController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -99,5 +96,18 @@ class InventarisController extends BaseController
         $inventaris->delete();
 
         return $this->sendResponse($inventaris, 'Success delete invetaris');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'nama' => 'required|string|max:255',
+            'kode' => 'nullable|string|max:50',
+            'jenis_id' => 'required|integer|exists:jenis_inventaris,id',
+            'jumlah' => 'required|integer|min:0',
+            'keterangan' => 'required|in:Baik,Rusak,Hilang',
+            'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

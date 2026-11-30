@@ -15,9 +15,10 @@ class AkunController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $akun = User::with('periode')->where('role', 'ADMIN')->whereNotNull('periode_id')
+        $akun = User::with(['periode', 'pembuat'])->where('role', 'ADMIN')->whereNotNull('periode_id')
             ->when(! $user->isAdminUtama(), fn ($q) => $q->where('periode_id', $user->periode_id))
-            ->orderBy('name')->get()->groupBy('periode_id');
+            ->orderBy('name')->get()->groupBy('periode_id')
+            ->sortByDesc(fn ($g) => $g->first()->periode?->tahun_mulai);
         $periode = Periode::orderByDesc('tahun_mulai')->get()->keyBy('id');
 
         return view('pages.admin.akun.index', compact('akun', 'periode'));
@@ -30,13 +31,54 @@ class AkunController extends Controller
 
         $anggota = $this->anggotaBisaDipilih()->orderBy('nama')->get(['id', 'nama', 'email']);
 
-        return view('pages.admin.akun.create', compact('periode', 'anggota'));
+        $bolehDiberi = $user->modulDiizinkan();
+
+        return view('pages.admin.akun.create', compact('periode', 'anggota', 'bolehDiberi'));
     }
 
-    /** Anggota yang sudah di-ACC dan emailnya belum dipakai akun mana pun. */
+    public function edit(User $akun)
+    {
+        abort_unless($this->bolehAturAkses($akun), 403);
+
+        return view('pages.admin.akun.akses', ['akun' => $akun, 'bolehDiberi' => auth()->user()->modulDiizinkan()]);
+    }
+
+    /** Ubah menu yang boleh diakses akun ini. */
+    public function update(Request $request, User $akun)
+    {
+        abort_unless($this->bolehAturAkses($akun), 403);
+        $akun->update(['akses' => $this->akses($request)]);
+
+        return redirect()->route('akun.index')->with('success', 'Akses menu '.$akun->name.' diperbarui.');
+    }
+
+    private function bolehAturAkses(User $akun): bool
+    {
+        return $akun->id !== auth()->id() && $akun->role === 'ADMIN' && $akun->periode_id !== null && auth()->user()->bolehKelolaAkun($akun);
+    }
+
+    /** Menu yang dicentang, dibatasi ke menu milik pembuat. Semua tercentang → null (= semua menu, termasuk menu baru nanti). */
+    private function akses(Request $request): ?array
+    {
+        $boleh = auth()->user()->modulDiizinkan();
+        $dipilih = array_values(array_intersect($boleh, (array) $request->input('akses', [])));
+        if (! $dipilih) {
+            throw ValidationException::withMessages(['akses' => 'Pilih minimal satu menu yang boleh diakses.']);
+        }
+
+        return count($dipilih) === count(\App\Support\Menu::semua()) ? null : $dipilih;
+    }
+
+    /**
+     * Anggota yang sudah di-ACC, punya email (dipakai untuk login), dan belum punya akun —
+     * baik lewat data_anggota_id maupun email yang sama dengan akun lama.
+     */
     private function anggotaBisaDipilih()
     {
-        return DataAnggota::where('status_active', true)->whereNotIn('email', User::select('email'));
+        return DataAnggota::where('status_active', true)
+            ->whereNotNull('email')->where('email', '!=', '')
+            ->whereNotIn('id', User::whereNotNull('data_anggota_id')->select('data_anggota_id'))
+            ->whereNotIn('email', User::whereNotNull('email')->select('email'));
     }
 
     public function store(Request $request)
@@ -48,7 +90,7 @@ class AkunController extends Controller
         ]);
         $anggota = $this->anggotaBisaDipilih()->find($data['data_anggota_id']);
         if (! $anggota) {
-            throw ValidationException::withMessages(['data_anggota_id' => 'Anggota belum di-ACC atau sudah punya akun.']);
+            throw ValidationException::withMessages(['data_anggota_id' => 'Anggota belum di-ACC, belum punya email, atau sudah punya akun.']);
         }
         $user = auth()->user();
         $periode = Periode::findOrFail($data['periode_id']);
@@ -57,7 +99,8 @@ class AkunController extends Controller
             throw ValidationException::withMessages(['periode_id' => 'Akun serah terima untuk periode ini sudah dibuat.']);
         }
         $baru = new User(['name' => $anggota->nama, 'email' => $anggota->email, 'data_anggota_id' => $anggota->id,
-            'password' => Hash::make($data['password']), 'periode_id' => $periode->id, 'dibuat_oleh' => $user->id]);
+            'password' => Hash::make($data['password']), 'periode_id' => $periode->id, 'dibuat_oleh' => $user->id,
+            'akses' => $this->akses($request)]);
         $baru->role = 'ADMIN';
         $baru->save();
 

@@ -25,6 +25,16 @@ return [
         'token' => env('POSTMARK_TOKEN'),
     ],
 
+    // Pengingat ulang tahun (menu Sistem > Notifikasi)
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'username' => env('TELEGRAM_BOT_USERNAME'), // tanpa @, untuk tautan t.me di halaman admin
+    ],
+
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

@@ -23,6 +23,7 @@
     @yield('content')
 
     @stack('prepend-script')
+    @include('includes.notif')
     @include('includes.script')
     @stack('addon-script')
 

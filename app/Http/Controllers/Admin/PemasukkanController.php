@@ -43,7 +43,7 @@ class PemasukkanController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -100,7 +100,7 @@ class PemasukkanController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $item = PemasukanKeuangan::findOrFail($id);
 
 
@@ -139,5 +139,16 @@ class PemasukkanController extends Controller
         $pemasukan->delete();
 
         return redirect()->route('pemasukan.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'keterangan' => 'required|string|max:255',
+            'jumlah' => 'required|integer|min:1',
+            'tanggal' => 'required|date|before_or_equal:today',
+            'catatan' => 'nullable|string|max:1000',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

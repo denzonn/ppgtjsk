@@ -83,43 +83,71 @@ Route::get('/form-anggota', [formDataAnggotaController::class, 'index'])
 Route::post('/form-anggota/create', [formDataAnggotaController::class, 'store'])
     ->name('form-anggota-store');
 
+// Untuk layanan cron berbasis URL (mis. cron-job.org) bila hosting tidak punya cron perintah. Tanpa CRON_TOKEN di .env → 404.
+//   /cron/ulang-tahun?token=…  sekali sehari jam 07.00 WITA (aman dipanggil berulang: 1x kirim per hari)
+//   /cron/renungan?token=…     tiap jam (ganti video renungan bila channel YouTube punya video baru)
+Route::get('/cron/{tugas}', function (\Illuminate\Http\Request $request, string $tugas) {
+    $perintah = ['ulang-tahun' => 'notifikasi:ulang-tahun', 'renungan' => 'renungan:youtube'][$tugas] ?? null;
+    $token = (string) config('app.cron_token');
+    abort_if(! $perintah || $token === '' || ! hash_equals($token, (string) $request->query('token')), 404);
+    \Illuminate\Support\Facades\Artisan::call($perintah);
+
+    return response(trim(\Illuminate\Support\Facades\Artisan::output()) ?: 'OK, tidak ada yang perlu dikerjakan', 200, ['Content-Type' => 'text/plain']);
+})->middleware('throttle:10,1')->name('cron');
+
 Route::prefix('admin')
-    ->middleware(['auth', 'isAdmin', 'periode.aktif', 'hanya.lihat'])
+    ->middleware(['auth', 'isAdmin', 'periode.aktif', 'akses.menu', 'hanya.lihat', 'persiapan.periode', 'notif.otomatis'])
     ->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
         Route::post('periode/pilih', [\App\Http\Controllers\Admin\PeriodeController::class, 'pilih'])->name('periode.pilih');
         Route::resource('periode', \App\Http\Controllers\Admin\PeriodeController::class)->only(['index', 'create', 'store', 'show']);
-        Route::resource('akun', \App\Http\Controllers\Admin\AkunController::class)->only(['index', 'create', 'store', 'destroy']);
+        Route::resource('akun', \App\Http\Controllers\Admin\AkunController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
         Route::get('log', [\App\Http\Controllers\Admin\LogController::class, 'index'])->name('log.index');
-        Route::resource('renungan-harian', RenunganHarianController::class);
-        Route::resource('foto-ksb', FotoKsbController::class);
-        Route::resource('sekilas-anggota', SekilasAnggotaController::class);
-        Route::resource('pengurus', PengurusController::class);
+        // Tur pengenalan wajib selesai sekali; update lewat query supaya tidak masuk log aktivitas.
+        Route::post('panduan/selesai', fn () => \App\Models\User::whereKey(auth()->id())->update(['panduan_selesai_at' => now()]) ? response()->noContent() : abort(500))
+            ->name('panduan.selesai');
+        Route::resource('notifikasi', \App\Http\Controllers\Admin\NotifikasiController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::post('notifikasi/{notifikasi}/tes', [\App\Http\Controllers\Admin\NotifikasiController::class, 'tes'])->name('notifikasi.tes');
+        Route::resource('renungan-harian', RenunganHarianController::class)->only(['index', 'edit', 'update']);
+        Route::put('renungan-harian/{renungan_harian}/cek-youtube', [RenunganHarianController::class, 'cekYoutube'])->name('renungan-harian.cek-youtube');
+        Route::resource('foto-ksb', FotoKsbController::class)->only(['index', 'edit', 'update']);
+        Route::resource('sekilas-anggota', SekilasAnggotaController::class)->only(['index', 'edit', 'update']);
+        Route::resource('pengurus', PengurusController::class)->except('show');
         Route::post('jabatan-salin-format', [JabatanController::class, 'salinFormat'])->name('jabatan.salin-format');
         Route::post('bidang-salin-format', [BidangController::class, 'salinFormat'])->name('bidang.salin-format');
-        Route::resource('jabatan', JabatanController::class);
-        Route::resource('bidang', BidangController::class);
-        Route::resource('artikel', ArtikelController::class);
-        Route::resource('link-terkait', LinkTerkaitController::class);
-        Route::resource('data-anggota', DataAnggotaController::class);
+        Route::resource('jabatan', JabatanController::class)->except('show');
+        Route::resource('bidang', BidangController::class)->except('show');
+        Route::resource('kelompok', \App\Http\Controllers\Admin\KelompokController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::post('kelompok-salin', [\App\Http\Controllers\Admin\KelompokController::class, 'salin'])->name('kelompok.salin');
+        Route::post('kelompok-pindah', [\App\Http\Controllers\Admin\KelompokController::class, 'pindah'])->name('kelompok.pindah');
+        Route::get('data-anggota-import', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'index'])->name('data-anggota.import');
+        Route::post('data-anggota-import/baca', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'baca'])->name('data-anggota.import.baca');
+        Route::post('data-anggota-import/simpan', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'simpan'])->name('data-anggota.import.simpan');
+        Route::post('data-anggota-gabung', [DataAnggotaController::class, 'gabung'])->name('data-anggota.gabung');
+        Route::post('data-anggota-bukan-ganda', [DataAnggotaController::class, 'bukanGanda'])->name('data-anggota.bukan-ganda');
+        Route::resource('artikel', ArtikelController::class)->except('show');
+        Route::resource('link-terkait', LinkTerkaitController::class)->except('show');
+        Route::resource('data-anggota', DataAnggotaController::class)->except('show');
         Route::delete('kegiatan/checked', [KegiatanControllerAdmin::class, 'checkedActivity'])->name('checked-activity');
-        Route::resource('kegiatan', KegiatanControllerAdmin::class);
-        Route::resource('program-kerja', ProgramKerjaController::class);
-        Route::resource('gallery-kegiatan', GalleryKegiatanController::class);
-        Route::resource('document', DokumentController::class);
-        Route::resource('pundi-kasih', PundiKasihController::class);
-        Route::resource('notulensi-rapat', NotulensiRapatController::class);
-        Route::resource('jenis-inventaris', JenisInventarisController::class);
-        Route::resource('inventaris', InventarisController::class);
-        Route::resource('saran', SaranController::class);
-        Route::resource('faq', FaqController::class);
-        Route::resource('keuangan/pemasukan', PemasukkanController::class);
-        Route::resource('keuangan/pengeluaran', PengeluaranController::class);
-        Route::resource('keuangan/piutang', PiutangController::class);
-        Route::resource('kegiatan-mingguan', KegiatanMingguanController::class);
-        Route::resource('iuran', IuranController::class);
-        Route::resource('profil-ppgt', AdminProfilController::class);
+        Route::resource('kegiatan', KegiatanControllerAdmin::class)->except('show');
+        Route::resource('program-kerja', ProgramKerjaController::class)->except('show');
+        Route::resource('gallery-kegiatan', GalleryKegiatanController::class)->only(['index', 'create', 'store', 'destroy']);
+        Route::resource('document', DokumentController::class)->except('show');
+        Route::resource('pundi-kasih', PundiKasihController::class)->only(['index', 'edit', 'update']);
+        Route::get('kontak-situs', [\App\Http\Controllers\Admin\KontakSitusController::class, 'edit'])->name('kontak-situs.edit');
+        Route::put('kontak-situs', [\App\Http\Controllers\Admin\KontakSitusController::class, 'update'])->name('kontak-situs.update');
+        Route::resource('notulensi-rapat', NotulensiRapatController::class)->except('show');
+        Route::resource('jenis-inventaris', JenisInventarisController::class)->except('show');
+        Route::resource('inventaris', InventarisController::class)->except('show');
+        Route::resource('saran', SaranController::class)->only(['index', 'destroy']);
+        Route::resource('faq', FaqController::class)->except('show');
+        Route::resource('keuangan/pemasukan', PemasukkanController::class)->except('show');
+        Route::resource('keuangan/pengeluaran', PengeluaranController::class)->except('show');
+        Route::resource('keuangan/piutang', PiutangController::class)->except('show');
+        Route::resource('kegiatan-mingguan', KegiatanMingguanController::class)->except('show');
+        Route::resource('iuran', IuranController::class)->except('show');
+        Route::resource('profil-ppgt', AdminProfilController::class)->except(['show', 'destroy']);
         Route::get('gambar-situs', [SiteImageController::class, 'index'])->name('site-image.index');
         Route::put('gambar-situs/{key}', [SiteImageController::class, 'update'])->name('site-image.update');
         Route::delete('gambar-situs/{key}', [SiteImageController::class, 'destroy'])->name('site-image.destroy');
@@ -137,4 +165,6 @@ Route::prefix('admin')
         Route::post('upload-artikel', [ArtikelController::class, 'uploadImage'])->name('ckeditor.upload');
     });
 
-Auth::routes();
+// Registrasi publik ditutup: akun hanya dibuat admin lewat menu Akun. /register selalu diarahkan ke login.
+Auth::routes(['register' => false]);
+Route::any('register', fn () => redirect()->route('login'));

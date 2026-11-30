@@ -47,7 +47,7 @@
                                 <form action="{{ route('faq.destroy', $item->id) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" onclick="return confirm('Apakah anda yakin ingin menghapus data ini?')"
+                                    <button type="submit" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
                                         class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-danger-600 transition-colors hover:bg-danger-50">
                                         <span class="material-symbols-outlined text-[15px]!" aria-hidden="true">delete</span> Hapus
                                     </button>

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** Admin utama hanya melihat data; yang boleh diubah hanya periode dan akun. */
 class HanyaLihat
 {
-    const BOLEH = ['periode.*', 'akun.*'];
+    const BOLEH = ['periode.*', 'akun.*', 'panduan.*'];
 
     const PESAN = 'Admin utama hanya bisa melihat data.';
 

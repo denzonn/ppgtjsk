@@ -7,12 +7,14 @@ use Illuminate\Http\Request;
 
 class ProfilController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $profil = Profil::all();
+        $profil = Profil::with('periodeKepengurusan')->get()
+            ->sortBy(fn ($p) => $p->periodeKepengurusan?->tahun_mulai)->values();
 
         return view('pages.profil', [
-            'profil' => $profil
+            'profil' => $profil,
+            'pilih' => $profil->firstWhere('id', (int) $request->query('periode')) ?? $profil->first(),
         ]);
     }
 }

@@ -47,8 +47,7 @@ class ProfilController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate(['periode_id' => 'required|exists:periodes,id']);
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -101,8 +100,7 @@ class ProfilController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $request->validate(['periode_id' => 'required|exists:periodes,id']);
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $profil = Profil::findOrFail($id);
 
         if ($request->hasFile('photo')) {
@@ -148,6 +146,15 @@ class ProfilController extends Controller
 
         return response()->json([
             'url' => $images->getUrl(),
+        ]);
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'periode_id' => 'required|exists:periodes,id',
+            'content' => 'required|string',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
     }
 }

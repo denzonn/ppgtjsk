@@ -117,7 +117,7 @@ class DataAnggotaController extends BaseController
 
         // Rhesus
         $rhesus_database = $anggota->rhesus;
-        $rhesus_options = ['+', '-'];
+        $rhesus_options = ['+', '-', 'Tidak Tahu'];
 
         // Menghapus rhesus dari database dari opsi yang akan ditampilkan
         $rhesus_options = array_diff($rhesus_options, [$rhesus_database]);
@@ -173,7 +173,7 @@ class DataAnggotaController extends BaseController
 
         // Wilayah
         $wilayah_database = $anggota->wilayah;
-        $wilayah_options = ['1', '2'];
+        $wilayah_options = \App\Models\Kelompok::pilihan()->pluck('nama')->all();
 
         // Menghapus wilayah dari database dari opsi yang akan ditampilkan
         $wilayah_options = array_diff($wilayah_options, [$wilayah_database]);

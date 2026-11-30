@@ -1,77 +1,199 @@
 @extends('layouts.admin')
 
-@section('title')
-    Pengurus
-@endsection
+@section('title', 'Pengurus')
 
 @section('content')
-    <div class="flex flex-col gap-5">
-        {{-- Judul + pintasan --}}
-        <header class="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-            <div class="flex flex-col justify-between gap-3 rounded-xl bg-admin-ink p-5 text-white">
-                <span class="font-mono text-[10px] uppercase tracking-wider text-ink-200">Organisasi</span>
-                <div>
-                    <h1 class="text-xl font-bold tracking-tight">Struktur Pengurus</h1>
-                    <p class="text-xs text-ink-200">{{ $pengurus->count() }} orang di {{ $pengurus->pluck('bidangs_id')->unique()->count() }} bidang</p>
+    @php
+        $perBidang = $pengurus->groupBy(fn ($p) => $p->bidang->nama_bidang ?? 'Tanpa Bidang');
+        $jumlahJabatan = $pengurus->pluck('jabatans_id')->unique()->count();
+        $tanpaFoto = $pengurus->filter(fn ($p) => blank($p->getRawOriginal('foto')))->count();
+    @endphp
+
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        {{-- Ringkasan + aksi --}}
+        @php
+            $ketua = $pengurus->filter(fn ($p) => str_contains(strtolower($p->jabatan->nama_jabatan ?? ''), 'ketua'));
+            $penuh = $perBidang->filter(fn ($a) => ($m = $a->first()->bidang?->maksimal_orang) && $a->count() >= $m)->count();
+        @endphp
+        <section class="relative overflow-hidden rounded-2xl bg-ink-800 text-white">
+            <span class="material-symbols-outlined pointer-events-none absolute -right-6 -top-8 text-[180px]! text-white/5" aria-hidden="true">account_tree</span>
+            <div class="relative flex flex-wrap items-start justify-between gap-6 p-6 md:p-8">
+                <div class="flex items-start gap-4">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-ink-500"><span class="material-symbols-outlined text-[24px]!">account_tree</span></span>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Organisasi · Periode {{ \App\Models\Periode::aktif()?->label() }}</p>
+                        <h1 class="text-2xl font-bold tracking-tight md:text-3xl">Struktur Pengurus</h1>
+                        <p class="mt-1 max-w-md text-[13px] text-slate-400">Susunan pengurus periode ini, dikelompokkan per bidang pelayanan.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('jabatan.index') }}" class="inline-flex items-center gap-2 rounded-[10px] bg-ink-700 px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-ink-600">
+                        <span class="material-symbols-outlined text-[18px]! text-bronze-300">military_tech</span>Kelola Jabatan
+                    </a>
+                    <a href="{{ route('bidang.index') }}" class="inline-flex items-center gap-2 rounded-[10px] bg-ink-700 px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-ink-600">
+                        <span class="material-symbols-outlined text-[18px]! text-ink-300">layers</span>Kelola Bidang
+                    </a>
+                    <a href="{{ route('pengurus.create') }}" class="inline-flex items-center gap-2 rounded-[10px] bg-white px-4 py-2.5 text-[13px] font-semibold text-ink-800 transition-colors hover:bg-ink-50">
+                        <span class="material-symbols-outlined text-[18px]!">person_add</span>Tambah Pengurus
+                    </a>
                 </div>
             </div>
-            @foreach ([['jabatan.index', 'military_tech', 'Kelola Jabatan', 'Ketua, sekretaris, anggota…'], ['bidang.index', 'layers', 'Kelola Bidang', 'Kelompok kerja & fotonya'], ['pengurus.create', 'person_add', 'Tambah Pengurus', 'Masukkan orang baru']] as [$route, $icon, $title, $desc])
-                <a href="{{ route($route) }}"
-                    class="group flex flex-col justify-between gap-4 rounded-xl border border-admin-border bg-white p-4 transition-colors hover:border-ink-200">
-                    <span class="grid size-9 place-items-center rounded-lg bg-admin-light text-admin transition-colors group-hover:bg-admin group-hover:text-white">
-                        <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">{{ $icon }}</span>
-                    </span>
-                    <span>
-                        <span class="flex items-center justify-between text-sm font-bold">{{ $title }}
-                            <span class="material-symbols-outlined text-[16px]! text-admin-text transition-transform group-hover:translate-x-0.5" aria-hidden="true">arrow_forward</span></span>
-                        <span class="text-xs text-admin-text">{{ $desc }}</span>
-                    </span>
-                </a>
-            @endforeach
-        </header>
-
-        <label class="flex max-w-md items-center gap-2 rounded-lg border border-admin-border bg-white px-3 py-2 focus-within:border-admin">
-            <span class="material-symbols-outlined text-[18px]! text-admin-text" aria-hidden="true">search</span>
-            <input type="search" data-filter="#struktur" placeholder="Cari nama atau jabatan…" class="w-full bg-transparent text-sm outline-none placeholder:text-admin-text">
-        </label>
-
-        {{-- Per bidang --}}
-        <div id="struktur" class="flex flex-col gap-6">
-            @forelse ($pengurus->groupBy(fn($p) => $p->bidang->nama_bidang ?? 'Tanpa Bidang') as $bidang => $anggota)
-                <section class="flex flex-col gap-3">
-                    <h2 class="flex items-center gap-3">
-                        <span class="rounded-full bg-admin-light px-3 py-1 text-xs font-semibold text-admin">{{ $bidang }}</span>
-                        <span class="h-px flex-1 bg-admin-border"></span>
-                        <span class="font-mono text-[11px] text-admin-text">{{ $anggota->count() }} orang</span>
-                    </h2>
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        @foreach ($anggota as $item)
-                            <article data-item class="relative flex items-center gap-3 overflow-hidden rounded-xl border border-admin-border bg-white p-3.5 pl-4 transition-colors hover:border-ink-200">
-                                <span class="absolute inset-y-0 left-0 w-1 bg-admin"></span>
-                                <img src="{{ $item->foto }}" alt="{{ $item->nama_anggota }}" class="size-12 shrink-0 rounded-full object-cover ring-2 ring-admin-light">
-                                <div class="min-w-0 flex-1">
-                                    <h3 class="truncate text-sm font-bold">{{ $item->nama_anggota }}</h3>
-                                    <p class="truncate text-xs text-admin-text">{{ $item->jabatan->nama_jabatan ?? '-' }}</p>
-                                </div>
-                                <div class="flex flex-col gap-0.5">
-                                    <a href="{{ route('pengurus.edit', $item->id) }}" title="Ubah"
-                                        class="flex size-7 items-center justify-center rounded-lg text-admin-text hover:bg-admin-body hover:text-admin-heading">
-                                        <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">edit</span></a>
-                                    <form action="{{ route('pengurus.destroy', $item->id) }}" method="POST">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" title="Hapus" onclick="return confirm('Apakah anda yakin ingin menghapus data ini?')"
-                                            class="flex size-7 items-center justify-center rounded-lg text-admin-text hover:bg-danger-50 hover:text-danger-600">
-                                            <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">delete</span></button>
-                                    </form>
-                                </div>
-                            </article>
-                        @endforeach
+            <dl class="relative grid grid-cols-2 border-t border-ink-700 sm:grid-cols-4">
+                @foreach ([
+                    ['groups', $pengurus->count(), 'Pengurus'],
+                    ['layers', $perBidang->count(), 'Bidang' . ($penuh ? " · {$penuh} penuh" : '')],
+                    ['military_tech', $ketua->count(), 'Ketua & Ketua Bidang'],
+                    ['badge', $jumlahJabatan, 'Jabatan terpakai'],
+                ] as [$ikon, $n, $l])
+                    <div class="flex items-center gap-3 px-6 py-4 md:px-8 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-ink-700 max-sm:[&:nth-child(3)]:border-l-0 max-sm:[&:nth-child(n+3)]:border-t">
+                        <span class="material-symbols-outlined text-[20px]! text-slate-400">{{ $ikon }}</span>
+                        <div>
+                            <dd class="text-xl font-bold tabular-nums">{{ $n }}</dd>
+                            <dt class="text-xs text-slate-400">{{ $l }}</dt>
+                        </div>
                     </div>
-                </section>
-            @empty
-                <p class="rounded-xl border border-admin-border bg-white p-10 text-center text-sm text-admin-text">Belum ada pengurus.</p>
-            @endforelse
-        </div>
+                @endforeach
+            </dl>
+        </section>
+
+        @if ($pengurus->isEmpty())
+            <div class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-admin-border bg-white px-6 py-14 text-center">
+                <span class="grid size-14 place-items-center rounded-full bg-ink-50 text-ink-500"><span class="material-symbols-outlined text-[28px]!">groups</span></span>
+                <p class="font-semibold text-admin-heading">Belum ada pengurus</p>
+                <p class="text-sm text-slate-500">Mulai dengan menambahkan bidang & jabatan, lalu masukkan pengurusnya.</p>
+                <a href="{{ route('pengurus.create') }}" class="btn-simpan mt-2"><span class="material-symbols-outlined text-[18px]!">person_add</span>Tambah Pengurus</a>
+            </div>
+        @else
+            {{-- Filter bidang + cari --}}
+            <section class="sticky top-16 z-10 flex flex-col gap-3 rounded-2xl border border-admin-border bg-white/95 p-4 backdrop-blur" data-pengurus-alat>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="relative min-w-0 flex-1 sm:max-w-sm">
+                        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-2.5 text-[18px]! text-slate-400">search</span>
+                        <input type="search" data-pengurus-cari placeholder="Cari nama atau jabatan…" class="f-input py-2 pl-9">
+                    </label>
+                    <span class="font-mono text-xs text-slate-500"><b class="text-admin-heading" data-pengurus-jumlah>{{ $pengurus->count() }}</b> dari {{ $pengurus->count() }} pengurus</span>
+                </div>
+                <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin]">
+                    <button type="button" data-bidang="" data-aktif
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-admin-border bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-ink-50 data-aktif:border-ink-500 data-aktif:bg-ink-500 data-aktif:text-white">
+                        <span class="material-symbols-outlined text-[15px]!">apps</span>Semua
+                    </button>
+                    @foreach ($perBidang as $bidang => $anggota)
+                        <button type="button" data-bidang="{{ $loop->index }}"
+                            class="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-admin-border bg-white px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-600 transition-colors hover:bg-ink-50 data-aktif:border-ink-500 data-aktif:bg-ink-500 data-aktif:text-white">
+                            {{ $bidang }}
+                            <span class="rounded-full bg-slate-100 px-1.5 font-mono text-[11px] text-slate-500 group-data-aktif:bg-ink-700 group-data-aktif:text-white">{{ $anggota->count() }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            </section>
+
+            @if ($tanpaFoto)
+                <div class="flex items-center gap-2.5 rounded-[10px] border border-bronze-200 bg-bronze-50 px-4 py-3 text-[13px] text-bronze-700">
+                    <span class="material-symbols-outlined text-[18px]!">photo_camera</span>
+                    {{ $tanpaFoto }} pengurus belum punya foto — buka "Ubah" pada kartunya untuk menambahkan.
+                </div>
+            @endif
+
+            {{-- Per bidang --}}
+            <div id="struktur" class="flex flex-col gap-6">
+                @foreach ($perBidang as $bidang => $anggota)
+                    @php
+                        $b = $anggota->first()->bidang;
+                        $maks = $b?->maksimal_orang;
+                    @endphp
+                    <section data-grup="{{ $loop->index }}" class="overflow-hidden rounded-2xl border border-admin-border bg-white">
+                        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-admin-border bg-slate-50 px-6 py-4">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="relative size-11 shrink-0 overflow-hidden rounded-xl bg-ink-800">
+                                    @if ($b?->foto_bidang)
+                                        <img src="{{ $b->foto_bidang }}" alt="" class="size-full object-cover">
+                                    @else
+                                        <span class="material-symbols-outlined absolute inset-0 m-auto text-[20px]! text-white">layers</span>
+                                    @endif
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Bidang {{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</p>
+                                    <h2 class="truncate text-base font-semibold text-admin-heading">{{ $bidang }}</h2>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="rounded-full px-2.5 py-1 font-mono text-xs {{ $maks && $anggota->count() >= $maks ? 'bg-bronze-100 text-bronze-700' : 'bg-white text-slate-600 ring-1 ring-admin-border' }}">
+                                    {{ $anggota->count() }}{{ $maks ? ' / ' . $maks : '' }} orang
+                                </span>
+                                @if ($b)
+                                    <a href="{{ route('bidang.edit', $b->id) }}" title="Ubah bidang"
+                                        class="grid size-8 place-items-center rounded-[10px] border border-admin-border bg-white text-slate-500 hover:bg-ink-50 hover:text-ink-600">
+                                        <span class="material-symbols-outlined text-[16px]!">edit</span>
+                                    </a>
+                                @endif
+                            </div>
+                        </header>
+
+                        <div class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            @foreach ($anggota as $item)
+                                @php $ketua = str_contains(strtolower($item->jabatan->nama_jabatan ?? ''), 'ketua'); @endphp
+                                <article data-item class="group relative flex flex-col items-center gap-3 rounded-2xl border p-5 text-center transition-colors {{ $ketua ? 'border-ink-200 bg-ink-50/50' : 'border-admin-border bg-white hover:border-ink-200' }}">
+                                    <div class="absolute right-2 top-2 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                                        <a href="{{ route('pengurus.edit', $item->id) }}" title="Ubah"
+                                            class="grid size-7 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-admin-border hover:text-ink-600">
+                                            <span class="material-symbols-outlined text-[15px]!">edit</span></a>
+                                        <form action="{{ route('pengurus.destroy', $item->id) }}" method="POST">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" title="Hapus" data-konfirmasi-judul="Hapus {{ $item->nama_anggota }}?" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
+                                                class="grid size-7 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-admin-border hover:text-danger-500">
+                                                <span class="material-symbols-outlined text-[15px]!">delete</span></button>
+                                        </form>
+                                    </div>
+                                    <img data-default="orang" src="{{ $item->foto }}" alt="{{ $item->nama_anggota }}"
+                                        class="size-20 rounded-full object-cover ring-4 {{ $ketua ? 'ring-ink-100' : 'ring-slate-100' }}">
+                                    <div class="min-w-0 w-full">
+                                        <h3 class="truncate text-sm font-semibold text-admin-heading">{{ $item->nama_anggota }}</h3>
+                                        <span class="mt-1.5 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2.5 py-0.5 text-xs font-medium {{ $ketua ? 'bg-ink-500 text-white' : 'bg-slate-100 text-slate-600' }}">
+                                            @if ($ketua)<span class="material-symbols-outlined text-[13px]!">military_tech</span>@endif
+                                            {{ $item->jabatan->nama_jabatan ?? '-' }}
+                                        </span>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    </section>
+                @endforeach
+                <p class="hidden rounded-2xl border border-dashed border-admin-border bg-white p-8 text-center text-sm text-slate-500" data-pengurus-kosong>Tidak ada pengurus yang cocok.</p>
+            </div>
+        @endif
     </div>
 @endsection
+
+@push('addon-script')
+    <script>
+        (() => {
+            const alat = document.querySelector('[data-pengurus-alat]');
+            if (!alat) return;
+            const cari = alat.querySelector('[data-pengurus-cari]');
+            let bidang = '';
+            const terapkan = () => {
+                const q = cari.value.trim().toLowerCase();
+                let total = 0;
+                document.querySelectorAll('#struktur [data-grup]').forEach((grup) => {
+                    let tampil = 0;
+                    grup.querySelectorAll('[data-item]').forEach((el) => {
+                        el.hidden = !el.textContent.toLowerCase().includes(q);
+                        tampil += !el.hidden;
+                    });
+                    grup.hidden = (bidang !== '' && grup.dataset.grup !== bidang) || tampil === 0;
+                    total += grup.hidden ? 0 : tampil;
+                });
+                document.querySelector('[data-pengurus-kosong]').classList.toggle('hidden', total > 0);
+                alat.querySelector('[data-pengurus-jumlah]').textContent = total;
+            };
+            alat.querySelectorAll('[data-bidang]').forEach((b) => b.addEventListener('click', () => {
+                alat.querySelectorAll('[data-bidang]').forEach((x) => x.toggleAttribute('data-aktif', x === b));
+                bidang = b.dataset.bidang;
+                terapkan();
+            }));
+            cari.addEventListener('input', terapkan);
+        })();
+    </script>
+@endpush

@@ -46,12 +46,8 @@ class BidangController extends Controller
     public function store(Request $request)
     {
         //Validasi 
-        $this->validate($request, [
-            'foto_bidang' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:5120',
-            'maksimal_orang' => 'nullable|integer|min:1',
-        ]);
 
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('foto_bidang')) {
             $images = $request->file('foto_bidang');
@@ -106,12 +102,8 @@ class BidangController extends Controller
     public function update(Request $request, $id)
     {
         //Validasi 
-        $this->validate($request, [
-            'foto_bidang' => 'image|mimes:jpeg,png,jpg,gif,svg|max:5120',
-            'maksimal_orang' => 'nullable|integer|min:1',
-        ]);
         $bidang = Bidang::findOrFail($id);
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('foto_bidang')) {
 
@@ -194,5 +186,14 @@ class BidangController extends Controller
         $bidang->delete();
 
         return redirect()->route('bidang.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'nama_bidang' => 'required|string|max:255',
+            'maksimal_orang' => 'nullable|integer|min:1',
+            'foto_bidang' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

@@ -17,7 +17,7 @@ class JabatanController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         JabatanBidang::create($data);
 
@@ -33,7 +33,7 @@ class JabatanController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         $item = JabatanBidang::findOrFail($id);
 
@@ -48,5 +48,13 @@ class JabatanController extends BaseController
         $item->delete();
 
         return $this->sendResponse($item, 'Successfully delete jabatan');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'nama_jabatan' => 'required|string|max:100',
+        ]);
     }
 }

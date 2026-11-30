@@ -19,7 +19,7 @@
         'keanggotaan' => ['Keanggotaan', 'Status keanggotaan gereja', ['SIDI' => $sidi, 'Baptis' => $baptis, 'Baptis Dewasa' => $baptisDewasa, 'Belum' => $belum]],
         'kaderisasi' => ['Kaderisasi', 'Pelatihan kaderisasi', ['Belum Pernah' => $belumPernah, 'LKPD' => $lkpd, 'LKPL' => $lkpl, 'LKPA' => $lkpa, 'TOT' => $tot]],
         'domisili' => ['Domisili', 'Domisili pelayanan', ['Dalam Wilayah' => $dalamWilayah, 'Luar Wilayah' => $luarWilayah]],
-        'wilayah' => ['Wilayah', 'Wilayah kelompok', ['Kelompok 1' => $kelompok1, 'Kelompok 2' => $kelompok2]],
+        'wilayah' => ['Wilayah', 'Wilayah kelompok', $perKelompok],
         'golongan_darah' => ['Gol. Darah', 'Golongan darah', ['A' => $a, 'B' => $b, 'AB' => $ab, 'O' => $o, 'Tidak Tahu' => $tidakTahu]],
         'status' => ['Status', 'Status pernikahan', ['Belum Menikah' => $belumMenikah, 'Sudah Menikah' => $menikah]],
     ];
@@ -37,6 +37,7 @@
         ['artikel.create', 'article', 'Terbitkan Artikel'],
         ['inventaris.index', 'inventory_2', 'Inventaris Asset'],
     ];
+    $shortcuts = array_filter($shortcuts, fn ($s) => Auth::user()->bolehAkses($s[0]));
     $tabIdle = 'shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-admin-text hover:text-admin-heading';
     $tabActive = 'shrink-0 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-admin-heading shadow-sm';
 @endphp
@@ -49,11 +50,13 @@
                 <h1 class="text-xl font-bold tracking-tight">PPGT Jemaat Satria Kasih</h1>
                 <p class="text-sm text-admin-text">{{ $greet }}, {{ Auth::user()->name ?? 'Admin' }} · Ringkasan {{ $total }} anggota terdaftar hari ini.</p>
             </div>
-            <a href="{{ route('data-anggota.create') }}"
-                class="inline-flex items-center gap-1.5 self-start rounded-lg bg-admin px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-admin-dark sm:self-auto">
-                <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">person_add</span>
-                <span>Tambah Anggota</span>
-            </a>
+            @if (Auth::user()->bolehAkses('data-anggota.create'))
+                <a href="{{ route('data-anggota.create') }}"
+                    class="inline-flex items-center gap-1.5 self-start rounded-lg bg-admin px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-admin-dark sm:self-auto">
+                    <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">person_add</span>
+                    <span>Tambah Anggota</span>
+                </a>
+            @endif
         </div>
 
         {{-- Metrik --}}

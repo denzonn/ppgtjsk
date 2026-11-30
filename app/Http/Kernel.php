@@ -67,5 +67,8 @@ class Kernel extends HttpKernel
         'isAdmin' => isAdmin::class,
         'periode.aktif' => \App\Http\Middleware\PeriodeAktif::class,
         'hanya.lihat' => \App\Http\Middleware\HanyaLihat::class,
+        'notif.otomatis' => \App\Http\Middleware\NotifOtomatis::class,
+        'akses.menu' => \App\Http\Middleware\AksesMenu::class,
+        'persiapan.periode' => \App\Http\Middleware\PersiapanPeriode::class,
     ];
 }

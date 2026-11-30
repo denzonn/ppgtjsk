@@ -30,11 +30,6 @@
             @endif
         </header>
 
-        @if (session('success'))
-            <div class="flex items-center gap-2 rounded-xl bg-success-50 p-4 text-sm text-success-700 ring-1 ring-success-200">
-                <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">check_circle</span>{{ session('success') }}
-            </div>
-        @endif
 
         @if ($periode->isEmpty())
             <div class="rounded-xl border border-dashed border-admin-border bg-white p-10 text-center text-sm text-admin-text">Belum ada periode.</div>

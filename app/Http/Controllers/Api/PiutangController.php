@@ -17,7 +17,7 @@ class PiutangController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -50,7 +50,7 @@ class PiutangController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -72,5 +72,17 @@ class PiutangController extends BaseController
         $item->update($data);
 
         return $this->sendResponse($item, 'Successfully update piutang');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'keterangan' => 'required|string|max:255',
+            'jumlah' => 'required|integer|min:1',
+            'status' => 'nullable|in:Lunas,Belum Lunas',
+            'catatan' => 'nullable|string|max:1000',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

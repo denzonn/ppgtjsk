@@ -17,10 +17,11 @@ class JabatanController extends Controller
      */
     public function index()
     {
-        $jabatan = JabatanBidang::all();
-        return view('pages.admin.pengurus.jabatan.index', [
-            'jabatan' => $jabatan
-        ]);
+        $jabatan = JabatanBidang::orderBy('nama_jabatan')->get();
+        // Jumlah pengurus per jabatan (periode aktif)
+        $pemegang = \App\Models\AnggotaBidang::whereIn('jabatans_id', $jabatan->pluck('id'))->get(['jabatans_id', 'nama_anggota'])->groupBy('jabatans_id');
+
+        return view('pages.admin.pengurus.jabatan.index', compact('jabatan', 'pemegang'));
     }
 
     /**
@@ -41,9 +42,7 @@ class JabatanController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
-
-        JabatanBidang::create($data);
+        JabatanBidang::create($request->validate(['nama_jabatan' => 'required|string|max:255']));
 
         return redirect()->route('jabatan.index');
     }
@@ -83,11 +82,7 @@ class JabatanController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
-
-        $item = JabatanBidang::findOrFail($id);
-
-        $item->update($data);
+        JabatanBidang::findOrFail($id)->update($request->validate(['nama_jabatan' => 'required|string|max:255']));
 
         return redirect()->route('jabatan.index');
     }

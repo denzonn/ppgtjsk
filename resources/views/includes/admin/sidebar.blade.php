@@ -3,7 +3,7 @@
     $groups = [
         null => [
             ['Dashboard', 'dashboard', 'dashboard', ['admin/dashboard*']],
-            ['Beranda', 'home', null, ['admin/renungan-harian*', 'admin/kegiatan-mingguan*', 'admin/faq*', 'admin/sekilas-anggota*', 'admin/link-terkait*', 'admin/pundi-kasih*', 'admin/gambar-situs*'], [
+            ['Beranda', 'home', null, ['admin/renungan-harian*', 'admin/kegiatan-mingguan*', 'admin/faq*', 'admin/sekilas-anggota*', 'admin/link-terkait*', 'admin/pundi-kasih*', 'admin/gambar-situs*', 'admin/kontak-situs*'], [
                 'Gambar Situs' => 'site-image.index',
                 'Renungan' => 'renungan-harian.index',
                 'Kegiatan Mingguan' => 'kegiatan-mingguan.index',
@@ -11,13 +11,15 @@
                 'Sekilas Anggota' => 'sekilas-anggota.index',
                 'Link Terkait' => 'link-terkait.index',
                 'Pundi Kasih' => 'pundi-kasih.index',
+                'Alamat & Kontak' => 'kontak-situs.edit',
             ]],
         ],
         'Organisasi' => [
-            ['Pengurus', 'account_tree', null, ['admin/foto-ksb*', 'admin/pengurus*', 'admin/jabatan*', 'admin/bidang*', 'admin/program-kerja*', 'admin/notulensi-rapat*'], [
+            ['Pengurus', 'account_tree', null, ['admin/foto-ksb*', 'admin/pengurus*', 'admin/jabatan*', 'admin/bidang*', 'admin/kelompok*', 'admin/program-kerja*', 'admin/notulensi-rapat*'], [
                 'Foto KSB' => 'foto-ksb.index',
                 'Bidang' => 'bidang.index',
                 'Jabatan' => 'jabatan.index',
+                'Kelompok' => 'kelompok.index',
                 'Pengurus' => 'pengurus.index',
                 'Program Kerja' => 'program-kerja.index',
                 'Notulensi Rapat' => 'notulensi-rapat.index',
@@ -48,6 +50,7 @@
             ['Periode', 'calendar_month', 'periode.index', ['admin/periode*']],
             ['Akun', 'manage_accounts', 'akun.index', ['admin/akun*']],
             ['Log', 'history', 'log.index', ['admin/log*']],
+            ['Notifikasi', 'notifications_active', 'notifikasi.index', ['admin/notifikasi*']],
         ],
     ];
     // Admin utama hanya melihat: data per periode dibuka lewat menu Periode, sisanya data bersama.
@@ -64,6 +67,15 @@
             'Sistem' => [$groups['Sistem'][1], $groups['Sistem'][2]],
         ];
     }
+    // Hak akses per akun (users.akses): sembunyikan menu/submenu yang tidak diizinkan, lalu grup yang kosong.
+    $boleh = fn ($route) => $route === null || Auth::user()->bolehAkses($route);
+    $groups = collect($groups)->map(fn ($items) => collect($items)->map(function ($e) use ($boleh) {
+        if (isset($e[4])) {
+            $e[4] = array_filter($e[4], $boleh);
+            return $e[4] ? $e : null;
+        }
+        return $boleh($e[2]) ? $e : null;
+    })->filter()->values()->all())->filter()->all();
     $base = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors';
     $idle = 'font-medium text-admin-text hover:bg-admin-body hover:text-admin-heading';
     $current = 'bg-admin-light font-semibold text-admin';
@@ -92,7 +104,7 @@
         {{-- Navigasi --}}
         <nav class="flex flex-col gap-5 overflow-y-auto p-3 [scrollbar-width:thin]" aria-label="Menu utama">
             @foreach ($groups as $title => $items)
-                <div class="flex flex-col gap-0.5">
+                <div class="flex flex-col gap-0.5" @if ($title) data-tour="grup-{{ str()->slug($title) }}" @endif>
                     @if ($title)
                         <span class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-admin-text">{{ $title }}</span>
                     @endif
@@ -103,7 +115,7 @@
                             $active = $patterns && request()->is(...$patterns);
                         @endphp
                         @if ($children)
-                            <details class="group/sub" @if ($active) open @endif>
+                            <details class="group/sub" data-tour="{{ str()->slug($label) }}" @if ($active) open @endif>
                                 <summary class="{{ $base }} {{ $active ? 'font-semibold text-admin-heading' : $idle }} cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden">
                                     <span class="flex items-center gap-2.5">
                                         <span class="material-symbols-outlined text-[18px]! {{ $active ? 'text-admin' : '' }}" aria-hidden="true">{{ $icon }}</span>
@@ -127,7 +139,7 @@
                                 </ul>
                             </details>
                         @else
-                            <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif
+                            <a href="{{ route($route) }}" data-tour="{{ $route }}" @if ($active) aria-current="page" @endif
                                 class="{{ $base }} justify-between {{ $active ? $current : $idle }}">
                                 <span class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px]! {{ $active ? '[font-variation-settings:"FILL"_1]' : '' }}" aria-hidden="true">{{ $icon }}</span>

@@ -16,7 +16,7 @@
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($data as $item)
                 <article class="group relative aspect-[3/4] overflow-hidden rounded-xl bg-admin-ink">
-                    <img src="{{ $item->foto }}" alt="{{ $item->nama }}"
+                    <img data-default="orang" src="{{ $item->foto }}" alt="{{ $item->nama }}"
                         class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105 group-hover:opacity-40">
                     <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/10 to-transparent"></div>
                     <span class="absolute left-3 top-3 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-admin">{{ $item->jabatan }}</span>

@@ -17,3 +17,10 @@ yarn-error.log
 /.idea
 /.vscode
 .superpowers/
+
+# Screenshot panel admin (berisi data pribadi anggota) — jangan di-commit / di-deploy
+/public/screenshot-admin
+/public/screenshot-enduser
+
+# Data pribadi anggota (jangan di-commit)
+/public/Database Lampiran.xlsx

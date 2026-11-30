@@ -43,11 +43,8 @@ class DokumentController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
-        $this->validate($request, [
-            'file' => 'required|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt|max:4096',
-        ]);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -99,7 +96,7 @@ class DokumentController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $document = Dokument::findOrFail($id);
 
         if ($request->hasFile('file')) {
@@ -139,5 +136,13 @@ class DokumentController extends Controller
         $document->delete();
 
         return redirect()->route('document.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:255',
+            'file' => ($baru ? 'required' : 'nullable') . '|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt|max:10240',
+        ]);
     }
 }

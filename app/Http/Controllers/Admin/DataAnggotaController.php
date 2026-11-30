@@ -7,7 +7,9 @@ use App\Http\Requests\DataAnggotaRequest;
 use App\Models\DataAnggota;
 use App\Models\Kaderisasi;
 use App\Models\Pelatihan;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DataAnggotaController extends Controller
 {
@@ -22,6 +24,7 @@ class DataAnggotaController extends Controller
 
         return view('pages.admin.anggota.index', [
             'anggota' => $anggota,
+            'ganda' => DataAnggota::kemungkinanGanda(),
         ]);
     }
 
@@ -48,15 +51,6 @@ class DataAnggotaController extends Controller
     public function store(DataAnggotaRequest $request)
     {
         $data = $request->all();
-        $tahun = [];
-
-        // Lakukan validasi ketik isi array dari tahun ada yang null maka lanjutkan saja ke index selanjutnya
-        foreach ($data['tahun'] as  $value) {
-            if ($value == null) {
-                continue;
-            }
-            array_push($tahun, $value);
-        }
 
         $dataAnggota = DataAnggota::create([
             'nik' => $data['nik'],
@@ -83,33 +77,8 @@ class DataAnggotaController extends Controller
             'keterangan_anggota' => $data['keterangan_anggota'],
         ]);
 
-        $kaderisasi = $data['kaderisasi'];
-        $pelatihan = [];
-
-        if ($kaderisasi[0] === "1") {
-            foreach ($kaderisasi as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => 0,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $item, // Menggunakan nilai dari $kaderisasi langsung
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        } else {
-            foreach ($tahun as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => $item,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $kaderisasi[$index], // Menggunakan indeks loop untuk mengakses nilai yang sesuai dari $kaderisasi
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        }
-        Kaderisasi::insert($pelatihan);
+        // Prasyarat (LKPL→LKPD, LKPA/TOT→LKPD+LKPL) ikut tersimpan; tahun dipasangkan per pelatihan.
+        \App\Models\Pelatihan::simpanKaderisasi($dataAnggota->id, (array) ($data['kaderisasi'] ?? []), (array) ($data['tahun'] ?? []));
 
         return redirect()->route('data-anggota.index');
     }
@@ -153,7 +122,7 @@ class DataAnggotaController extends Controller
 
         // Rhesus
         $rhesus_database = $anggota->rhesus;
-        $rhesus_options = ['+', '-'];
+        $rhesus_options = ['+', '-', 'Tidak Tahu'];
 
         // Menghapus rhesus dari database dari opsi yang akan ditampilkan
         $rhesus_options = array_diff($rhesus_options, [$rhesus_database]);
@@ -209,7 +178,7 @@ class DataAnggotaController extends Controller
 
         // Wilayah
         $wilayah_database = $anggota->wilayah;
-        $wilayah_options = ['1', '2'];
+        $wilayah_options = \App\Models\Kelompok::pilihan()->pluck('nama')->all();
 
         // Menghapus wilayah dari database dari opsi yang akan ditampilkan
         $wilayah_options = array_diff($wilayah_options, [$wilayah_database]);
@@ -254,10 +223,9 @@ class DataAnggotaController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    public function update(DataAnggotaRequest $request, $id)
     {
         $data = $request->all();
-        $tahun = $data['tahun'];
         // Update data anggota
         $anggota = DataAnggota::findOrFail($id);
 
@@ -285,36 +253,8 @@ class DataAnggotaController extends Controller
             'keterangan_anggota' => $data['keterangan_anggota'],
         ]);
 
-        $kaderisasi = $data['kaderisasi'];
-        $pelatihan = [];
-
-        if ($kaderisasi[0] === "1") {
-            foreach ($kaderisasi as $item) {
-                $dataPelatihan = [
-                    'tahun' => 0,
-                    'anggota_id' => $anggota->id,
-                    'pelatihan_id' => $item,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        } else {
-            foreach ($kaderisasi as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => $tahun[$index + 1], // Menggunakan nilai tahun yang sesuai
-                    'anggota_id' => $anggota->id,
-                    'pelatihan_id' => $item,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        }
-
-        //Delete yang lama
-        Kaderisasi::where('anggota_id', $id)->delete();
-        Kaderisasi::insert($pelatihan);
+        // Ganti kaderisasi lama; prasyarat ikut tersimpan, tahun dipasangkan per pelatihan.
+        \App\Models\Pelatihan::simpanKaderisasi($anggota->id, (array) ($data['kaderisasi'] ?? []), (array) ($data['tahun'] ?? []));
 
         return redirect()->route('data-anggota.index');
     }
@@ -330,6 +270,66 @@ class DataAnggotaController extends Controller
         DataAnggota::findOrFail($id)->delete();
 
         return redirect()->route('data-anggota.index');
+    }
+
+    /**
+     * Gabungkan anggota yang ternyata orang yang sama. Data yang dipertahankan hanya dilengkapi
+     * (kolom kosong diisi dari data lain), riwayat kaderisasi & akun dipindahkan, lalu data lain dihapus.
+     */
+    public function gabung(Request $request)
+    {
+        $data = $request->validate([
+            'pertahankan' => 'required|integer',
+            'ids' => 'required|array|min:2',
+            'ids.*' => 'integer|exists:data_anggotas,id',
+        ]);
+        abort_unless(in_array($data['pertahankan'], $data['ids']), 422);
+
+        $utama = DataAnggota::findOrFail($data['pertahankan']);
+        $lain = DataAnggota::whereIn('id', $data['ids'])->whereKeyNot($utama->id)->get();
+
+        DB::transaction(function () use ($utama, $lain) {
+            foreach ($lain as $a) {
+                foreach ($utama->getFillable() as $k) {
+                    if (blank($utama->$k) && filled($a->$k)) {
+                        $utama->$k = $a->$k;
+                    }
+                }
+                $utama->status_active = $utama->status_active || $a->status_active;
+
+                $sudah = Kaderisasi::where('anggota_id', $utama->id)->pluck('tahun', 'pelatihan_id');
+                foreach (Kaderisasi::where('anggota_id', $a->id)->get() as $k) {
+                    if (! $sudah->has($k->pelatihan_id)) {
+                        $k->update(['anggota_id' => $utama->id]);
+                    } elseif (! $sudah[$k->pelatihan_id] && $k->tahun) {
+                        Kaderisasi::where('anggota_id', $utama->id)->where('pelatihan_id', $k->pelatihan_id)->update(['tahun' => $k->tahun]);
+                    }
+                }
+                User::where('data_anggota_id', $a->id)->update(['data_anggota_id' => $utama->id]);
+                $utama->save();
+                $a->delete();
+            }
+            // "Belum Pernah Ikut" (id 1) tidak relevan lagi kalau sudah ada pelatihan lain.
+            if (Kaderisasi::where('anggota_id', $utama->id)->where('pelatihan_id', '!=', 1)->exists()) {
+                Kaderisasi::where('anggota_id', $utama->id)->where('pelatihan_id', 1)->delete();
+            }
+        });
+
+        return back()->with('success', ($lain->count() + 1).' data digabung menjadi '.$utama->nama.'.');
+    }
+
+    /** Tandai sekelompok data sebagai orang yang berbeda supaya tidak muncul lagi di daftar kemungkinan ganda. */
+    public function bukanGanda(Request $request)
+    {
+        $ids = $request->validate(['ids' => 'required|array|min:2', 'ids.*' => 'integer|exists:data_anggotas,id'])['ids'];
+        sort($ids);
+        foreach ($ids as $i => $a) {
+            foreach (array_slice($ids, $i + 1) as $b) {
+                DB::table('anggota_bukan_ganda')->insertOrIgnore(['anggota_a' => $a, 'anggota_b' => $b]);
+            }
+        }
+
+        return back()->with('success', 'Ditandai sebagai orang yang berbeda.');
     }
 
     public function print()

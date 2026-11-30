@@ -1,432 +1,395 @@
-@extends('layouts.app2')
+@extends('layouts.app')
 
 @section('title')
-    PPGT Jemaat Satria Kasih
+    Beranda — PPGT Jemaat Satria Kasih
 @endsection
 
-@push('addon-style')
-    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.2.0/fonts/remixicon.css" rel="stylesheet" />
-@endpush
+@php
+    $tahunPeriode = $periode ? $periode->tahun_mulai . ' – ' . $periode->tahun_selesai : '';
+    $tgl = fn($d, $f) => \Carbon\Carbon::parse($d)->locale('id')->isoFormat($f);
+    $agenda = $kegiatanMingguan->first();
 
-@push('prepend-style')
-    <script type="module" crossorigin src="{{ asset('carousel/assets/index.ef4fdc7a.js') }}"></script>
-    <link rel="modulepreload" href="{{ asset('carousel/assets/vendor.8992d2a8.js') }}">
-    <link rel="stylesheet" href="{{ asset('carousel/assets/index.3e4e39bd.css') }}">
-@endpush
+    $chip = 'inline-flex self-start items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-[0.3px]';
+    $h2 =
+        'font-display text-2xl leading-[30px] font-bold tracking-[-0.2px] text-pub-ink text-balance lg:text-[32px] lg:leading-[38px]';
+    $kartu = 'rounded-2xl bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]';
+    $tautan = 'inline-flex items-center gap-1 text-sm font-semibold text-pub hover:underline';
+    $ikon = ['auto_stories', 'hub', 'school', 'volunteer_activism', 'groups', 'groups', 'groups', 'diversity_3'];
+@endphp
 
 @section('content')
-    <!-- Activity Information -->
-    <section
-        class="min-h-screen bg-cover bg-fixed bg-top bg-no-repeat text-center tracking-[0.3em] text-white"
-        style="background-image: linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,.4)), url('{{ \App\Models\SiteImage::url('hero') }}')">
-        <div class="relative mx-auto h-screen max-w-[1220px] px-3">
-            <div class="absolute left-1/2 top-1/2 w-full -translate-x-1/2 -translate-y-1/2 px-3">
-                <h1 class="mb-2 font-slab text-[2rem] font-black tracking-[0.1rem] md:text-[4rem] md:tracking-[0.3em]"
-                    data-aos="fade-up" data-aos-duration="1500">
-                    <span id="home"></span>
-                </h1>
-                <div class="text-[0.8rem] tracking-[0.1em] text-[#a4a4a4] md:text-base" data-aos="fade-up"
-                    data-aos-duration="1500" data-aos-delay="500">
-                    1 Korintus 3:11 (TB) Karena tidak ada seorang pun yang dapat meletakkan dasar lain dari pada dasar
-                    yang telah diletakkan, yaitu Yesus Kristus.
-                </div>
-                <a href="#kegiatan"
-                    class="mt-2 inline-block rounded bg-brand-dark px-[15px] py-[5px] text-base text-white md:px-[25px] md:py-2.5"
-                    data-aos="fade-up" data-aos-duration="1500" data-aos-delay="500">
-                    INFO KEGIATAN
-                </a>
-            </div>
-        </div>
-    </section>
-    <!-- Activity Information -->
+    <div class="font-beranda text-pub-ink antialiased">
 
-    <!-- Renungan -->
-    <section class="mb-[50px] mt-[30px]">
-        <div class="mx-auto max-w-[1220px] px-3">
-            <div class="mb-4 mt-12" data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Renungan Harian</h2>
-            </div>
-            <div class="text-justify text-base font-light" data-aos="fade-up" data-aos-duration="2000">
-                <div class="mb-2 mr-2.5 float-left max-[500px]:w-full">
-                    <iframe height="300" src="{{ $renungan[0]->url_youtube }}" frameborder="0" allowfullscreen
-                        class="w-full rounded-[5px] min-[500px]:w-[30rem]"></iframe>
+        <!-- Hero -->
+        <section class="bg-pub-bg pt-16">
+            <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-6 py-12 lg:grid-cols-12 lg:py-16">
+                <div class="flex min-w-0 flex-col gap-6 lg:col-span-6">
+                    @if ($tahunPeriode)
+                        <span class="{{ $chip }} bg-pub-accent-soft py-1.5 text-pub-tertiary">
+                            <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">celebration</span>
+                            Periode Pelayanan {{ $tahunPeriode }}
+                        </span>
+                    @endif
+
+                    <h1
+                        class="font-display text-[32px] leading-[38px] font-bold tracking-[-0.4px] text-balance lg:text-5xl lg:leading-[54px] lg:tracking-[-0.75px]">
+                        Bertumbuh Bersama dalam Iman, Kasih, dan Pelayanan</h1>
+
+                    <p class="max-w-prose text-base leading-[26px] text-pretty text-pub-muted">
+                        Selamat datang di portal resmi Persekutuan Pemuda Gereja Toraja (PPGT) Jemaat Satria Kasih. Temukan
+                        jadwal ibadah mingguan, renungan harian, dan ruang bertumbuh bagi setiap anak muda di Makassar.</p>
+
+                    <div class="flex flex-wrap items-center gap-4 pt-1">
+                        <a href="#kegiatan"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-pub px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-pub-2">
+                            <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">calendar_month</span>
+                            Jadwal Kegiatan
+                        </a>
+                        <a href="#pengurus"
+                            class="inline-flex items-center justify-center rounded-xl border border-pub-line bg-white px-6 py-3 text-sm font-semibold text-pub transition-colors duration-150 hover:bg-[#eeedf5]">
+                            Pengurus PPGT
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-semibold text-pub-muted">Agenda Terdekat</span>
+                            <span class="text-base font-semibold tabular-nums">
+                                {{ $agenda ? $tgl($agenda->tanggal, 'dddd') . ', ' . $agenda->waktu : '-' }}</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-semibold text-pub-muted">Anggota Terdata</span>
+                            <span
+                                class="text-base font-semibold tabular-nums">{{ number_format($jumlahAnggota, 0, ',', '.') }}
+                                Pemuda</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-semibold text-pub-muted">Wilayah Pelayanan</span>
+                            <span
+                                class="text-base font-semibold">{{ $jumlahKelompok ? $jumlahKelompok . ' Kelompok' : '-' }}</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="rich-text leading-[30px]">
-                    <h4 class="mb-2 text-2xl font-medium">{{ $renungan[0]->judul }} ({{ $renungan[0]->ayat }})</h4>
-                    <div data-more-short>
-                        <p>{!! Illuminate\Support\Str::limit($renungan[0]->isi, 1030) !!}
-                            @if (strlen($renungan[0]->isi) >= 1030)
-                                <button type="button" data-more-toggle
-                                    class="px-3 text-xs italic text-[#b6b6b6] underline">Read more</button>
+
+                <div class="min-w-0 lg:col-span-6">
+                    <div class="relative overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
+                        <img src="{{ \App\Models\SiteImage::url('hero') }}"
+                            alt="Persekutuan pemuda PPGT Jemaat Satria Kasih" class="h-64 w-full object-cover lg:h-[420px]">
+                        @if ($agenda)
+                            <div class="flex items-center justify-between gap-4 bg-white p-6">
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <span class="material-symbols-outlined shrink-0 text-[22px]! text-pub-accent"
+                                        aria-hidden="true">music_note</span>
+                                    <div class="min-w-0">
+                                        <p class="text-base font-semibold">{{ $agenda->kegiatan?->name }}</p>
+                                        <p class="text-[13px] leading-5 text-pub-muted">
+                                            {{ $tgl($agenda->tanggal, 'dddd, D MMMM YYYY') }} •
+                                            {{ strip_tags($agenda->tempat) }}</p>
+                                    </div>
+                                </div>
+                                <span
+                                    class="shrink-0 rounded-full bg-pub-soft px-3 py-1 font-angka text-xs font-medium text-pub-on-soft tabular-nums">
+                                    {{ $agenda->waktu }}</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @if ($renungan->isNotEmpty())
+            @php
+                $r = $renungan[0];
+                // Link YouTube biasa (watch?v= / youtu.be/) tidak bisa disematkan; ubah ke format embed.
+                $video = preg_replace(
+                    ['~youtube\.com/watch\?v=([\w-]+)\S*~', '~youtu\.be/([\w-]+)\S*~'],
+                    'youtube.com/embed/$1',
+                    (string) $r->url_youtube,
+                );
+                $ringkas = \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags($r->isi))), 320);
+            @endphp
+            <!-- Renungan Harian -->
+            <section class="mx-auto max-w-7xl px-6 py-12">
+                <div class="{{ $kartu }} grid grid-cols-1 items-center gap-6 p-6 lg:grid-cols-12 lg:gap-8 lg:p-8">
+                    <div class="flex flex-col gap-2 lg:col-span-4 lg:pr-6">
+                        <span class="{{ $chip }} bg-pub-accent-soft text-pub-tertiary">
+                            <span class="material-symbols-outlined text-[16px]!" aria-hidden="true">menu_book</span>
+                            Renungan Harian
+                        </span>
+                        <h2 class="{{ $h2 }}">{{ $r->judul }}</h2>
+                        @if ($r->ayat)
+                            <p class="font-angka text-sm font-medium text-pub-sky">{{ $r->ayat }}</p>
+                        @endif
+                    </div>
+                    <div class="flex min-w-0 flex-col gap-4 lg:col-span-8">
+                        @if ($ringkas !== '')
+                            <details class="group">
+                                <summary class="list-none [&::-webkit-details-marker]:hidden">
+                                    <p class="text-base leading-[26px] text-pretty group-open:hidden">“{{ $ringkas }}”</p>
+                                    <span class="{{ $tautan }} mt-2 cursor-pointer group-open:hidden">Baca
+                                        selengkapnya</span>
+                                </summary>
+                                @if ($video)
+                                    <iframe src="{{ $video }}" allowfullscreen
+                                        class="mb-4 aspect-video w-full max-w-xl rounded-lg"></iframe>
+                                @endif
+                                <div class="rich-text text-base leading-[26px]">{!! $r->isi !!}</div>
+                            </details>
+                        @elseif ($video)
+                            {{-- Renungan tanpa teks (mis. hanya video dari YouTube): videonya langsung ditampilkan --}}
+                            <iframe src="{{ $video }}" allowfullscreen loading="lazy" title="{{ $r->judul }}"
+                                class="aspect-video w-full rounded-xl"></iframe>
+                        @endif
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                            <span class="text-[13px] text-pub-muted">Ditulis oleh Tim Renungan Harian GT</span>
+                            <a href="{{ route('artikel') }}" class="{{ $tautan }}">
+                                Baca Artikel Lainnya
+                                <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">arrow_forward</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        <!-- Kegiatan & Jadwal Seminggu -->
+        <section id="kegiatan" class="scroll-mt-24 bg-pub-bg py-12">
+            <div class="mx-auto flex max-w-7xl flex-col gap-8 px-6">
+                <div class="flex flex-wrap items-end justify-between gap-6">
+                    <div class="flex flex-col gap-1">
+                        <h2 class="{{ $h2 }}">Kegiatan &amp; Jadwal Seminggu</h2>
+                        <p class="text-sm text-pub-muted">Agenda pelayanan, persekutuan, dan program kerja PPGT Jemaat
+                            Satria Kasih.</p>
+                    </div>
+                    <a href="{{ route('kegiatan') }}" class="{{ $tautan }} shrink-0">
+                        Lihat Semua Kegiatan
+                        <span class="material-symbols-outlined text-[18px]!" aria-hidden="true">arrow_forward</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+                    <div class="grid min-w-0 grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:col-span-7">
+                        @forelse ($kegiatan as $item)
+                            <a href="{{ route('kegiatan-detail', $item->slug) }}"
+                                class="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)] transition-transform duration-150 hover:-translate-y-0.5">
+                                <img src="{{ $item->photo }}" alt="{{ $item->name }}" class="h-40 w-full object-cover">
+                                <div class="flex flex-1 flex-col justify-between gap-2 p-6">
+                                    <div class="flex flex-col gap-1">
+                                        @if ($item->program)
+                                            <span
+                                                class="{{ $chip }} bg-pub-soft px-2.5 py-0.5 text-pub-on-soft">{{ $item->program->name }}</span>
+                                        @endif
+                                        <h3 class="text-lg font-semibold">{{ $item->name }}</h3>
+                                        <p class="text-[13px] leading-5 text-pub-muted">
+                                            {{ \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags($item->description))), 110) }}
+                                        </p>
+                                    </div>
+                                    <span class="inline-flex items-center gap-1 text-[13px] font-medium text-pub">
+                                        Baca Selengkapnya <span class="material-symbols-outlined text-[16px]!"
+                                            aria-hidden="true">arrow_forward</span>
+                                    </span>
+                                </div>
+                            </a>
+                        @empty
+                            <p class="text-sm text-pub-muted sm:col-span-2">Belum ada kegiatan di periode ini.</p>
+                        @endforelse
+                    </div>
+
+                    <div class="{{ $kartu }} flex min-w-0 flex-col gap-4 p-6 lg:col-span-5">
+                        <div class="flex items-center justify-between gap-2 pb-2">
+                            <div class="min-w-0">
+                                <h3 class="font-display text-xl font-semibold">Jadwal Minggu Ini</h3>
+                                @if ($kegiatanMingguan->isNotEmpty())
+                                    <p class="text-[13px] text-pub-muted">
+                                        {{ $tgl($kegiatanMingguan->first()->tanggal, 'D MMM') }} –
+                                        {{ $tgl($kegiatanMingguan->last()->tanggal, 'D MMMM YYYY') }}</p>
+                                @endif
+                            </div>
+                            <span class="material-symbols-outlined shrink-0 text-[24px]! text-pub"
+                                aria-hidden="true">event_note</span>
+                        </div>
+
+                        <div class="flex flex-col divide-y divide-pub-line/40">
+                            @forelse ($kegiatanMingguan as $item)
+                                <div class="flex items-start justify-between gap-4 py-3">
+                                    <div class="flex min-w-0 flex-col gap-1">
+                                        <span
+                                            class="text-xs font-semibold text-pub-sky">{{ $tgl($item->tanggal, 'dddd, D MMM YYYY') }}</span>
+                                        <span class="text-base font-semibold">{{ $item->kegiatan?->name }}</span>
+                                        @if ($item->maps)
+                                            <a href="{{ $item->maps }}" target="_blank" rel="noopener"
+                                                class="text-[13px] text-pub-muted hover:text-pub hover:underline">{{ strip_tags($item->tempat) }}</a>
+                                        @else
+                                            <span
+                                                class="text-[13px] text-pub-muted">{{ strip_tags($item->tempat) }}</span>
+                                        @endif
+                                    </div>
+                                    <span
+                                        class="shrink-0 rounded-xl bg-[#eeedf5] px-2.5 py-1 font-angka text-xs font-medium tabular-nums">{{ $item->waktu }}</span>
+                                </div>
+                            @empty
+                                <p class="py-3 text-sm text-pub-muted">Tidak ada kegiatan minggu ini.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pengurus -->
+        <section id="pengurus" class="mx-auto flex max-w-7xl scroll-mt-24 flex-col gap-8 px-6 py-12">
+            <div class="mx-auto flex max-w-2xl flex-col gap-1 text-center">
+                <h2 class="{{ $h2 }}">Pengurus PPGT {{ $tahunPeriode }}</h2>
+                <p class="text-sm text-pub-muted">Rekan-rekan pengurus inti (KSWB) dan koordinator bidang pelayanan yang
+                    siap
+                    mendampingi perjalanan iman dan kegiatanmu.</p>
+            </div>
+
+            @if ($ksb->isNotEmpty())
+                <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($ksb as $item)
+                        <article class="{{ $kartu }} flex h-full items-center gap-4 p-6">
+                            <img src="{{ $item->foto }}" alt="{{ $item->nama }} — {{ $item->jabatan }}"
+                                class="size-20 shrink-0 rounded-full object-cover">
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <span class="text-xs font-semibold text-pub-sky">{{ $item->jabatan }}</span>
+                                @if ($item->instagram)
+                                    <a href="{{ $item->instagram }}" target="_blank" rel="noopener"
+                                        class="text-lg font-semibold hover:text-pub">{{ $item->nama }}</a>
+                                @else
+                                    <h3 class="text-lg font-semibold">{{ $item->nama }}</h3>
+                                @endif
+                                @if ($item->motto)
+                                    <p class="line-clamp-2 text-[13px] text-pub-muted">
+                                        {{ trim(html_entity_decode(strip_tags($item->motto))) }}</p>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+                @foreach ($bidang as $item)
+                    @php
+                        // Dikenali dari kata kunci, bukan nama persis — nama bidang/jabatan bisa diubah tiap periode.
+                        $orang = $pengurus[$loop->index];
+                        $jab = fn ($a) => mb_strtolower((string) $a->jabatan?->nama_jabatan);
+                        $ketua = $orang->first(fn ($a) => str_contains($jab($a), 'ketua') && ! str_contains($jab($a), 'wakil'));
+                        $kelompok = str_contains(mb_strtolower($item->nama_bidang), 'kelompok');
+                    @endphp
+                    <article
+                        class="flex h-full flex-col gap-2 rounded-2xl bg-white p-6 shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+                        <header class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="text-base font-semibold">{{ $item->nama_bidang }}</h3>
+                                @if ($ketua)
+                                    <p class="text-[13px] text-pub-sky">Ketua: {{ $ketua->nama_anggota }}</p>
+                                @endif
+                            </div>
+                            <span class="material-symbols-outlined shrink-0 text-[22px]! text-pub"
+                                aria-hidden="true">{{ $ikon[$loop->index % count($ikon)] }}</span>
+                        </header>
+                        <p class="text-[13px] leading-5 text-pub-muted">
+                            @if ($kelompok)
+                                {!! $orang->map(fn($a) => e($a->jabatan?->nama_jabatan . ': ' . $a->nama_anggota))->implode('<br>') !!}
+                            @else
+                                {{ $orang->reject(fn ($a) => $a === $ketua)->pluck('nama_anggota')->implode(', ') ?: '-' }}
                             @endif
                         </p>
-                    </div>
-                    @if (strlen($renungan[0]->isi) > 1030)
-                        <div data-more-full hidden>
-                            <p>{!! $renungan[0]->isi !!}
-                                <button type="button" data-more-toggle
-                                    class="w-full text-xs italic text-[#b6b6b6] underline">Read Less</button>
-                            </p>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+
+        <!-- Pundi Kasih / Saran / FAQ -->
+        <section class="bg-pub-bg py-12">
+            <div class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-6 lg:grid-cols-12">
+                <div class="flex min-w-0 flex-col gap-6 lg:col-span-5">
+                    @php $rekening = $pundiKasih->filter(fn ($p) => $p->no_rek && $p->no_rek !== '-'); @endphp
+                    @if ($rekening->isNotEmpty())
+                        <div class="flex flex-col gap-2 rounded-3xl bg-pub p-6 text-white shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-pub-soft">Pundi
+                                    Kasih</span>
+                                <span class="material-symbols-outlined text-[22px]!"
+                                    aria-hidden="true">account_balance</span>
+                            </div>
+                            <p class="text-sm text-pretty text-white/90">Bagi teman-teman yang ingin berbagi kasih untuk
+                                mendukung
+                                pelayanan PPGT Jemaat Satria Kasih:</p>
+                            @foreach ($rekening as $item)
+                                <div class="flex flex-col gap-1 rounded-xl bg-pub-2 p-4">
+                                    <span class="font-angka text-sm font-medium tabular-nums">{{ $item->bank?->name }} •
+                                        {{ $item->no_rek }}</span>
+                                    <span class="text-[13px] text-white/80">a/n {{ $item->atas_nama }}</span>
+                                </div>
+                            @endforeach
                         </div>
                     @endif
-                </div>
-            </div>
-            <div class="clear-both" data-aos="fade-up" data-aos-duration="2500">
-                <hr class="my-4 border-gray-300">
-                <div class="text-xs font-light text-[#a4a4a4]">
-                    Penulis : Tim Renungan Harian GT
-                </div>
-                <hr class="my-4 border-gray-300">
-            </div>
-        </div>
-    </section>
-    <!-- Renungan -->
 
-    <!-- All Acitivity -->
-    <section class="relative my-12" id="kegiatan">
-        <div class="absolute -mt-10 h-[40vh] w-[40vh] rounded-[60%_40%_30%_70%/60%_30%_70%_40%] bg-linear-45 from-ppgt-sky to-ppgt-700 md:mt-0 md:h-[30vh] md:w-[30vh]"
-            data-aos="fade-up" data-aos-duration="1000"></div>
-        <div class="relative mx-auto max-w-[1220px] px-3">
-            <div class="flex flex-col items-end" data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="mb-2 inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] text-center font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Kegiatan PPGT</h2>
-            </div>
-            <div class="grid gap-4 lg:grid-cols-2">
-                @php
-                    $increment = 0;
-                @endphp
-                @foreach ($kegiatan as $item)
-                    <div class="mt-3 lg:mt-0" data-aos="fade-up" data-aos-duration="{{ $increment += 1000 }}">
-                        @include('pages.partials.kegiatan-card')
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-    <!-- All Acitivity -->
-
-    {{-- Activity Weekend --}}
-    <section>
-        <div class="mx-auto max-w-[1220px] px-3">
-            <div data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Kegiatan Seminggu</h2>
-            </div>
-            <div class="mt-6 p-4">
-                <div class="overflow-x-auto" data-aos="fade-up" data-aos-duration="2000">
-                    <table class="w-full text-left [&_td]:p-2 [&_th]:p-2 [&_thead_tr]:border-b-2 [&_tbody_tr:nth-child(odd)]:bg-black/5">
-                        <thead>
-                            <tr>
-                                <th class="w-1/5">Hari/Tanggal</th>
-                                <th class="w-[30%]">Kegiatan</th>
-                                <th class="w-1/5">Waktu</th>
-                                <th class="w-[30%]">Tempat</th>
-                            </tr>
-                        </thead>
-                        @php
-                            $increment2 = 1000;
-                        @endphp
-                        <tbody>
-                            @forelse ($kegiatanMingguan as $item)
-                                <tr class="border-b border-gray-200" data-aos="fade-up"
-                                    data-aos-duration="{{ $increment2 += 500 }}">
-                                    <td>{{ \Carbon\Carbon::parse($item->tanggal)->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
-                                    </td>
-                                    <td>{{ $item->kegiatan->name }}</td>
-                                    <td>{{ $item->waktu }}</td>
-                                    <td>
-                                        <a class="cursor-pointer text-black" target="_blank" href="{{ $item->maps }}">
-                                            {!! $item->tempat !!}
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center">Tidak ada kegiatan minggu ini</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </section>
-    {{-- Activity Weekend --}}
-
-    <!-- Gallery -->
-    <section class="relative z-[2] mb-[50px]">
-        <div class="mx-auto max-w-[1220px] px-3">
-            <div class="mb-4 flex flex-col items-center" data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] text-center font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Dokumentasi Kegiatan</h2>
-            </div>
-            <p class="mb-4 text-center text-gray-500" data-aos="fade-up" data-aos-duration="2000">
-                "Jangan lewatkan momen spesial kami! Lihat galeri foto kegiatan kami
-                dan saksikan betapa serunya kami dalam melakukan berbagai aktivitas
-                yang pasti akan membuat Anda terinspirasi." <a href="{{ route('gallery') }}"
-                    class="text-blue-600">Liat Semua......</a>
-            </p>
-        </div>
-        <div class="swiper" data-aos="zoom-in" data-aos-duration="2000">
-            <div class="swiper-wrapper">
-                @foreach ($gallery as $item)
-                    <div class="swiper-slide">
-                        <!-- elements with  "swiper-carousel-animate-opacity" class will have animated opacity -->
-                        <div class="swiper-carousel-animate-opacity">
-                            <img src="{{ $item->photo }}" alt="">
-                            <div class="slide-content text-white">
-                                <h2>{{ $item->kegiatan->name }}</h2>
+                    @if ($sekilasAnggota->isNotEmpty())
+                        <div class="{{ $kartu }} flex flex-col gap-2 p-6">
+                            <h3 class="font-display text-xl font-semibold">Sekilas Info</h3>
+                            <div class="rich-text text-sm text-pub-muted">
+                                @foreach ($sekilasAnggota as $item)
+                                    {!! $item->description !!}
+                                @endforeach
                             </div>
                         </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-    <!-- Gallery -->
+                    @endif
 
-    <!-- Pengurus -->
-    <div class="my-12">
-        <div class="mx-auto max-w-[1220px] px-3">
-            <div class="mb-6 text-center" data-aos="fade-up" data-aos-duration="2000">
-                <h2 class="mb-2 font-slab text-2xl font-medium text-brand lg:text-[2rem]">K S W B
-                    <br>
-                    2022 - 2024
-                    <br>
-                    <span class="font-sans text-lg font-light text-[#a4a4a4]">Ketua - Sekretaris - Wakil Sekretaris -
-                        Bendahara</span>
-                </h2>
-            </div>
-            <section data-aos="fade-up" data-aos-duration="1000">
-                <div class="flex max-md:h-screen max-md:flex-col">
-                    @foreach ($ksb as $item)
-                        <figure
-                            class="group relative isolate flex h-[500px] flex-1 overflow-hidden rounded-lg bg-black p-[25px] opacity-75 transition-[flex,opacity] duration-500 hover:flex-[5] hover:opacity-100 max-md:hover:basis-full">
-                            <img src="{{ $item->foto }}" alt=""
-                                class="absolute right-0 top-0 -z-10 size-full object-cover" />
-                            <figcaption class="self-end uppercase text-white">
-                                <a href="{{ $item->instagram }}" target="_blank" class="text-white">
-                                    <h2
-                                        class="mb-0 -translate-y-2.5 rounded-[5px] bg-linear-to-r from-ppgt-700 to-ppgt-950 px-2.5 text-xl opacity-0 transition-[opacity,transform] delay-0 duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-[350ms]">
-                                        {{ $item->nama }}</h2>
-                                </a>
-                                <br>
-                                <div
-                                    class="inline-block translate-y-2.5 rounded-[5px] bg-linear-to-r from-ppgt-700 to-ppgt-sky px-[5px] text-[0.8rem] text-white opacity-0 shadow-[0_1px_10px_rgba(0,0,0,0.2)] transition-[opacity,transform] delay-0 duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-[350ms]">
-                                    {{ $item->jabatan }}</div>
-                                <br>
-                                <div
-                                    class="inline-block translate-y-2.5 rounded-[5px] bg-linear-to-r from-white to-[#f0f0f0] px-[5px] text-[0.7rem] text-ppgt-700 opacity-0 shadow-[0_1px_10px_rgba(0,0,0,0.2)] transition-[opacity,transform] delay-[350ms] duration-300 group-hover:translate-y-0 group-hover:opacity-100 [&_p]:mb-0">
-                                    {!! $item->motto !!}</div>
-                            </figcaption>
-                        </figure>
-                    @endforeach
+                    <form action="{{ route('user.saran') }}" method="post"
+                        class="{{ $kartu }} flex flex-col gap-4 p-6">
+                        @csrf
+                        <div class="flex flex-col gap-1">
+                            <h3 class="font-display text-xl font-semibold">Kotak Saran Pemuda</h3>
+                            <p class="text-[13px] text-pub-muted">Punya ide kegiatan atau masukan untuk pelayanan PPGT?</p>
+                        </div>
+                        @php $input = 'w-full rounded-xl border border-pub-line bg-white px-4 py-2.5 text-sm placeholder:text-[#747683] focus:border-pub focus:outline-none focus:ring-2 focus:ring-pub/20'; @endphp
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[13px] font-medium">Nama (Opsional)</span>
+                            <input type="text" name="nama" placeholder="Masukkan nama Anda"
+                                class="{{ $input }}">
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[13px] font-medium">Saran &amp; Masukan</span>
+                            <textarea name="saran" rows="3" required placeholder="Tulis saran Anda untuk PPGT Jemaat Satria Kasih..."
+                                class="{{ $input }}"></textarea>
+                        </label>
+                        <button type="submit"
+                            class="w-full rounded-xl bg-pub px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-pub-2">Kirim
+                            Saran</button>
+                    </form>
                 </div>
-            </section>
-            <hr class="mt-12 border-gray-300">
-            <div class="relative mb-6 mt-12 text-center" data-aos="fade-up" data-aos-duration="1000">
-                <div class="absolute right-0 mt-[45px] h-[40vh] w-[40vh] rounded-[60%_40%_30%_70%/60%_30%_70%_40%] bg-linear-45 from-ppgt-sky to-ppgt-700 md:-right-[130px] md:mt-0 md:h-[30vh] md:w-[30vh] md:rounded-[30%_70%_70%_30%/30%_30%_70%_70%]"
-                    data-aos="fade-up" data-aos-duration="1000"></div>
-                <h2 class="relative mb-2 font-slab text-2xl font-medium text-brand lg:text-[2rem]">Pengurus PPGT
-                    <br>
-                    <span class="font-sans text-lg font-light text-[#a4a4a4]">Jemaat Satria Kasih</span>
-                </h2>
-            </div>
-            <div class="relative grid md:grid-cols-2 lg:grid-cols-3">
-                @php
-                    $increment4 = 0;
-                    $sector = 'font-slab text-xl font-medium text-brand';
-                    $name = 'font-sans text-base font-light leading-[30px] text-[#696969]';
-                @endphp
-                @foreach ($manajement as $item)
-                    <div data-aos="fade-up" data-aos-duration="{{ $increment4 += 1000 }}">
-                        <div class="p-[15px]" data-tilt data-tilt-max="10" data-tilt-speed="400"
-                            data-tilt-perspective="700">
-                            <img src="{{ $item->foto_bidang }}" alt="" class="w-full rounded-[7px]">
-                        </div>
-                        <div class="px-[15px]">
-                            <div class="{{ $sector }}">{{ $item->nama_bidang }}</div>
-                            @foreach ($manajementPengurus as $item)
-                                @foreach ($item as $item)
-                                    <div class="{{ $name }}">{{ $item->jabatan->nama_jabatan }} :
-                                        {{ $item->nama_anggota }}</div>
-                                @endforeach
-                            @endforeach
-                        </div>
+
+                <div class="flex min-w-0 flex-col gap-4 lg:col-span-7">
+                    <div class="flex flex-col gap-1">
+                        <h2 class="{{ $h2 }}">Pertanyaan Umum (FAQ)</h2>
+                        <p class="text-sm text-pub-muted">Informasi cepat seputar keanggotaan, jadwal ibadah, dan iuran
+                            PPGT JSK.</p>
                     </div>
-                @endforeach
-                @foreach ($bidang as $item)
-                    <div data-aos="fade-up" data-aos-duration="{{ $increment4 += 1500 }}">
-                        <div class="p-[15px]" data-tilt data-tilt-max="10" data-tilt-speed="400"
-                            data-tilt-perspective="700">
-                            <img src="{{ $item->foto_bidang }}" alt="" class="w-full rounded-[7px]">
-                        </div>
-                        <div class="px-[15px]">
-                            <div class="{{ $sector }}">{{ $item->nama_bidang }}</div>
-                            @foreach ($pengurus[$loop->index] as $anggota)
-                                @if ($anggota->jabatan->nama_jabatan == 'Ketua Bidang')
-                                    <div class="{{ $name }}">Ketua Bidang: {{ $anggota->nama_anggota }}</div>
-                                @endif
-                            @endforeach
-                            @if ($item->nama_bidang === 'Kelompok-Kelompok')
-                                @foreach ($pengurus[$loop->index] as $anggota)
-                                    <div class="{{ $name }}">{{ $anggota->jabatan->nama_jabatan }} :
-                                        <div>{{ $anggota->nama_anggota }}</div>
-                                    </div>
-                                @endforeach
-                            @else
-                                <div class="{{ $name }}">Anggota:</div>
-                                <ol class="mb-4 list-decimal pl-8 text-[#696969]">
-                                    @foreach ($pengurus[$loop->index] as $anggota)
-                                        @if ($anggota->jabatan->nama_jabatan == 'Anggota Bidang')
-                                            <li>
-                                                <div class="{{ $name }}">{{ $anggota->nama_anggota }}</div>
-                                            </li>
-                                        @endif
-                                    @endforeach
-                                </ol>
-                            @endif
-                        </div>
+                    <div class="flex flex-col gap-2">
+                        @forelse ($faq as $item)
+                            <details name="faq"
+                                class="group overflow-hidden rounded-xl bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)]"
+                                @if ($loop->first) open @endif>
+                                <summary
+                                    class="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 transition-colors duration-150 hover:bg-pub-bg [&::-webkit-details-marker]:hidden">
+                                    <span class="text-base font-semibold">{{ $item->pertanyaan }}</span>
+                                    <span
+                                        class="material-symbols-outlined shrink-0 text-[20px]! text-pub transition-transform duration-250 group-open:rotate-180"
+                                        aria-hidden="true">expand_more</span>
+                                </summary>
+                                <div class="rich-text px-6 pb-4 pt-2 text-sm leading-[22px] text-pub-muted">
+                                    {!! $item->jawaban !!}</div>
+                            </details>
+                        @empty
+                            <p class="text-sm text-pub-muted">Belum ada FAQ.</p>
+                        @endforelse
                     </div>
-                @endforeach
+                </div>
             </div>
-        </div>
+        </section>
     </div>
-    <!-- Pengurus -->
-
-    <!-- Contact -->
-    <div class="my-12">
-        <div class="mx-auto max-w-[1220px] px-3">
-            <hr class="border-gray-300">
-            <div class="mb-4 mt-[30px] flex flex-col items-center" data-aos="fade-up" data-aos-duration="1000">
-                <h2
-                    class="inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] text-center font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                    Kontak</h2>
-            </div>
-            @php
-                $h6 = 'mb-2 text-xl font-medium text-[#595959]';
-            @endphp
-            <div class="grid gap-6 md:grid-cols-2">
-                <div class="p-4 shadow-[0_5px_12px_-2px_rgba(211,211,211,0.2)]" data-aos="fade-up"
-                    data-aos-duration="2000">
-                    <h6 class="{{ $h6 }}">Info Selanjutnya</h6>
-                    <p class="text-[15px] leading-[27px] text-[#696969]">Untuk info lebih lanjut silahkan teman-teman
-                        menghubungi pengurus PPGT Jemaat Satria Kasih atau bisa melalui instagram PPGT Jemaat Satria Kasih
-                        <a href="https://www.instagram.com/ppgtsatriakasih/"
-                            class="text-[#696969] hover:text-brand">@ppgtsatriakasih</a>
-                    </p>
-                </div>
-                <div class="p-4 shadow-[0_5px_12px_-2px_rgba(211,211,211,0.2)]" data-aos="fade-up"
-                    data-aos-duration="3000">
-                    <h6 class="{{ $h6 }}">Sekilas Info</h6>
-                    <div class="rich-text mb-4 text-[15px] leading-[27px] text-[#696969]">
-                        @foreach ($sekilasAnggota as $item)
-                            {!! $item->description !!}
-                        @endforeach
-                    </div>
-                    <h6 class="{{ $h6 }} lg:mt-12">Pundi Kasih</h6>
-                    <div class="text-[15px] text-[#696969]">
-                        <div>Buat teman-teman yang ingin berbagi kasih dapat mengirimkan ke rekening PPGT Jemaat Satria
-                            Kasih</div>
-                        <div class="grid lg:grid-cols-2">
-                            @foreach ($pundiKasih as $item)
-                                @if ($item->no_rek !== '-' && $item->no_rek !== null)
-                                    <div>
-                                        <br>
-                                        <img src="{{ \App\Models\SiteImage::bankLogo($item->bank->name) }}" alt="" class="inline w-[50px]">
-                                        <span>{{ $item->no_rek }}</span>
-                                        <br>
-                                        <span>a/n {{ $item->atas_nama }}</span>
-                                    </div>
-                                @endif
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Contact -->
-
-    <section class="bg-[#fdfdfd] py-[2vh]">
-        <div class="mx-auto grid max-w-[1220px] gap-6 px-3 lg:grid-cols-2">
-            <!-- Suggestion -->
-            <section class="my-12 lg:px-[8.33%]">
-                <div data-aos="fade-up" data-aos-duration="1000">
-                    <h2
-                        class="mb-2 inline-block rounded-b-[10px] border-b-4 border-brand pb-[5px] text-center font-slab text-2xl font-medium text-brand lg:text-[2rem]">
-                        Saran</h2>
-                </div>
-                <p class="mb-4 text-gray-500" data-aos="fade-up" data-aos-duration="1500">
-                    Berikan saran anda untuk membuat PPGT Jemaat Satria Kasih lebih baik lagi!
-                </p>
-                <form action="{{ route('user.saran') }}" method="post" data-aos="fade-up" data-aos-duration="25000">
-                    @csrf
-                    <label class="text-[1.2rem]">Nama</label>
-                    <input type="text" name="nama"
-                        class="block w-full rounded-[5px] border border-[#b6b6b6] px-3 py-1.5 outline-none focus:border-brand" />
-                    <label class="mt-4 block text-[1.2rem]">Saran</label>
-                    <textarea name="saran"
-                        class="h-[150px] w-full rounded-[5px] border border-[#b6b6b6] p-[5px] text-black outline-none focus:border-brand"></textarea>
-                    <button class="mt-4 w-full rounded bg-brand px-5 py-2.5 text-white hover:bg-brand-dark">Kirim</button>
-                </form>
-            </section>
-            <!-- Suggestion -->
-
-            <!-- FAQ -->
-            <section class="my-12">
-                <div class="pb-4 text-center" data-aos="fade-up" data-aos-duration="1000">
-                    <h2
-                        class="relative mb-[45px] mt-5 inline-block text-[2rem] font-semibold leading-none after:absolute after:-bottom-[25px] after:left-1/2 after:h-0.5 after:w-[60px] after:-translate-x-1/2 after:bg-ppgt-sky md:mt-0">
-                        FAQ</h2>
-                </div>
-                <div class="rounded bg-white shadow-[0_2px_48px_0_rgba(0,0,0,0.06)] max-lg:mb-[30px]" data-aos="fade-up"
-                    data-aos-duration="2000">
-                    @php
-                        $increment5 = 0;
-                    @endphp
-                    @foreach ($faq as $item)
-                        <details name="faq" class="group border-b border-dashed border-ppgt-100" data-aos="fade-up"
-                            data-aos-duration="{{ $increment5 += 1000 }}">
-                            <summary
-                                class="flex cursor-pointer list-none gap-2 px-[30px] py-5 text-base tracking-[1px] text-[#3b566e] transition-all duration-300 hover:bg-ppgt-50 hover:pl-10 [&::-webkit-details-marker]:hidden">
-                                <i class="fa-solid fa-plus mt-1 text-ppgt-sky transition-transform group-open:rotate-45"></i>
-                                {{ $item->pertanyaan }}
-                            </summary>
-                            <div
-                                class="border-t border-ppgt-50 px-[30px] pb-4 pl-[35px] pt-[30px] text-[0.9rem] leading-7 tracking-[1px] text-[#6f8ba4] rich-text">
-                                <p>{!! $item->jawaban !!}</p>
-                            </div>
-                        </details>
-                    @endforeach
-                </div>
-            </section>
-            <!-- FAQ -->
-        </div>
-    </section>
 @endsection
-
-@push('addon-script')
-    {{-- tYPED --}}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.16/typed.umd.js"
-        integrity="sha512-+2pW8xXU/rNr7VS+H62aqapfRpqFwnSQh9ap6THjsm41AxgA0MhFRtfrABS+Lx2KHJn82UOrnBKhjZOXpom2LQ=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script>
-        new Typed('#home', {
-            strings: ['PENGURUS PPGT 2022 - 2024'],
-            typeSpeed: 130,
-            typeDelay: 100,
-            loop: false,
-            startDelay: 300,
-        });
-
-        document.querySelectorAll('[data-more-toggle]').forEach((btn) => btn.addEventListener('click', () => {
-            for (const el of document.querySelectorAll('[data-more-short], [data-more-full]')) el.hidden = !el.hidden;
-        }));
-    </script>
-@endpush

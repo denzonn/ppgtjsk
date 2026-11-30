@@ -15,7 +15,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        // Pengingat ulang tahun anggota ke Telegram/WhatsApp (menu Sistem > Notifikasi).
+        $schedule->command('notifikasi:ulang-tahun')->dailyAt('07:00')->timezone('Asia/Makassar')->withoutOverlapping();
+        // Video renungan otomatis dari channel YouTube (admin > Beranda > Renungan).
+        $schedule->command('renungan:youtube')->hourly()->withoutOverlapping();
     }
 
     /**

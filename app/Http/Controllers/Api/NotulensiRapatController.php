@@ -17,7 +17,7 @@ class NotulensiRapatController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -43,7 +43,7 @@ class NotulensiRapatController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -71,5 +71,16 @@ class NotulensiRapatController extends BaseController
         $notulensi->delete();
 
         return $this->sendResponse($notulensi, 'Successfully delete Notulensi Rapat');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:255',
+            'tanggal' => 'required|date',
+            'isi' => 'nullable|string',
+            'file' => ($baru ? 'required' : 'nullable') . '|file|mimes:pdf,doc,docx|max:10240',
+        ]);
     }
 }

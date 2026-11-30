@@ -9,14 +9,14 @@
     $multiple = !empty($multiple);
     $frame = ['portrait' => 'aspect-[3/4] w-32 rounded-lg', 'circle' => 'size-32 rounded-full', 'wide' => 'aspect-video w-56 rounded-lg'][$shape];
 @endphp
-<div data-photo-picker class="mb-6">
-    <span class="mb-2 inline-block text-sm font-semibold text-admin-heading">
+<div data-photo-picker class="@container {{ $kelas ?? 'mb-6' }}">
+    <span class="mb-1.5 inline-block text-xs font-semibold text-admin-heading">
         {{ $label }} @if (!empty($required))<span class="font-bold text-danger-500">*</span>@endif
     </span>
     <label
-        class="group flex cursor-pointer flex-col gap-4 rounded-xl border border-dashed border-admin-border bg-admin-body/60 p-4 transition-colors hover:border-admin hover:bg-admin-light/40 data-dragover:border-admin data-dragover:bg-admin-light sm:flex-row sm:items-center">
+        class="group flex cursor-pointer flex-col gap-4 rounded-xl border border-dashed border-admin-border bg-admin-body/60 p-4 transition-colors hover:border-admin hover:bg-admin-light/40 data-dragover:border-admin data-dragover:bg-admin-light @md:flex-row @md:items-center">
         @if ($multiple)
-            <span data-photo-grid class="grid w-full shrink-0 grid-cols-4 gap-1.5 sm:w-72">
+            <span data-photo-grid class="grid w-full shrink-0 grid-cols-4 gap-1.5 @md:w-72">
                 <span class="col-span-4 grid aspect-[4/1] place-items-center rounded-lg bg-white text-admin-text ring-1 ring-admin-border">
                     <span class="material-symbols-outlined text-[28px]!" aria-hidden="true">photo_library</span>
                 </span>
@@ -41,7 +41,7 @@
                 {{ $multiple ? 'Pilih foto' : ($current ? 'Ganti foto' : 'Pilih foto') }}
             </span>
         </span>
-        <input type="file" name="{{ $name }}" id="{{ str_replace(['[', ']'], '', $name) }}" accept="image/*" class="sr-only"
+        <input type="file" name="{{ $name }}" id="{{ str_replace(['[', ']'], '', $name) }}" accept="image/*" class="sr-only" @if (!empty($pratinjau)) data-pratinjau-foto="{{ $pratinjau }}" @endif
             @if ($multiple) multiple @endif @if (!empty($required)) required @endif>
     </label>
 </div>

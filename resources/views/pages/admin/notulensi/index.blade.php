@@ -37,7 +37,7 @@
                                 <form action="{{ route('notulensi-rapat.destroy', $item->id) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" onclick="return confirm('Apakah anda yakin ingin menghapus data ini?')"
+                                    <button type="submit" data-konfirmasi="Data yang dihapus tidak bisa dikembalikan."
                                         class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-danger-600 hover:bg-danger-50">
                                         <span class="material-symbols-outlined text-[14px]!" aria-hidden="true">delete</span> Hapus</button>
                                 </form>

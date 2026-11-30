@@ -17,11 +17,8 @@ class DokumentController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
-        $this->validate($request, [
-            'file' => 'required|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt|max:10000',
-        ]);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -47,7 +44,7 @@ class DokumentController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -74,5 +71,14 @@ class DokumentController extends BaseController
         $dokumen->delete();
 
         return $this->sendResponse($dokumen, 'Successfully delete dokument');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:255',
+            'file' => ($baru ? 'required' : 'nullable') . '|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt|max:10240',
+        ]);
     }
 }

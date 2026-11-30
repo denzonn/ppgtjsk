@@ -43,7 +43,7 @@ class NotulensiRapatController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('file')) {
             $images = $request->file('file');
@@ -95,7 +95,7 @@ class NotulensiRapatController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $notulen = NotulensiRapat::findOrFail($id);
 
         if ($request->hasFile('file')) {
@@ -133,5 +133,15 @@ class NotulensiRapatController extends Controller
         $notulen->delete();
 
         return redirect()->route('notulensi-rapat.index');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:255',
+            'tanggal' => 'required|date',
+            'isi' => 'nullable|string',
+            'file' => ($baru ? 'required' : 'nullable') . '|file|mimes:pdf,doc,docx|max:10240',
+        ]);
     }
 }

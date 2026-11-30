@@ -40,7 +40,7 @@ class PiutangController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -99,7 +99,7 @@ class PiutangController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         if ($request->hasFile('photo')) {
             $images = $request->file('photo');
@@ -131,6 +131,20 @@ class PiutangController extends Controller
      */
     public function destroy($id)
     {
-        //
+        $piutang = PiutangKeuangan::findOrFail($id);
+        $piutang->delete();
+
+        return redirect()->route('piutang.index')->with('success', 'Piutang "'.$piutang->keterangan.'" dihapus.');
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'keterangan' => 'required|string|max:255',
+            'jumlah' => 'required|integer|min:1',
+            'status' => 'nullable|in:Lunas,Belum Lunas',
+            'catatan' => 'nullable|string|max:1000',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

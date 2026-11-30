@@ -41,7 +41,7 @@ class ArtikelController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
         $data['slug'] = \Str::slug($request->judul);
 
         if ($request->hasFile('photo')) {
@@ -61,6 +61,7 @@ class ArtikelController extends Controller
             'tags' => $tagsJson,
             'tanggal' => $data['tanggal'],
             'isi' => $data['isi'],
+            'penulis' => auth()->user()->name, // kolom wajib di database; form tidak punya isian penulis
         ]);
 
         return redirect()->route('artikel.index')->with('success', 'Artikel berhasil disimpan');
@@ -101,7 +102,7 @@ class ArtikelController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
         $data['slug'] = \Str::slug($request->judul);
         $artikel = Artikel::findOrFail($id);
 
@@ -163,6 +164,17 @@ class ArtikelController extends Controller
 
         return response()->json([
             'url' => Storage::disk('public')->url($images),
+        ]);
+    }
+    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:255',
+            'isi' => 'required|string',
+            'tanggal' => 'required|date',
+            'tags' => 'nullable|string|max:255',
+            'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
     }
 }

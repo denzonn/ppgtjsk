@@ -25,11 +25,8 @@ class KegiatanController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->all();
+        $data = $this->valid($request, true);
 
-        $this->validate($request, [
-            'photo' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:3072',
-        ]);
 
         $data['slug'] = \Str::slug($request->name);
 
@@ -59,7 +56,7 @@ class KegiatanController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $this->valid($request, false);
 
         $data['slug'] = \Str::slug($request->name);
 
@@ -89,5 +86,16 @@ class KegiatanController extends BaseController
         $kegiatan->delete();
 
         return $this->sendResponse($kegiatan, 'Successfully delete kegiatan');
+    }
+
+    /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
+    private function valid(Request $request, bool $baru): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'program_id' => 'required|integer|exists:program_kerjas,id',
+            'description' => 'required|string',
+            'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
     }
 }

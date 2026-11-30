@@ -74,7 +74,10 @@ class PundiKasihController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
+        $data = $request->validate([
+            'no_rek' => ['required', 'string', 'max:50', 'regex:/^[0-9 .\-]+$/'],
+            'atas_nama' => 'required|string|max:100',
+        ], ['no_rek.regex' => 'Nomor rekening hanya boleh berisi angka (boleh dipisah spasi, titik, atau "-").']);
         $pundiKasih = PundiKasih::findOrFail($id);
 
         $pundiKasih->update($data);

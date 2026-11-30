@@ -22,15 +22,6 @@ class formDataAnggotaController extends Controller
     public function store(DataAnggotaRequest $request)
     {
         $data = $request->all();
-        $tahun = [];
-
-        // Lakukan validasi ketik isi array dari tahun ada yang null maka lanjutkan saja ke index selanjutnya
-        foreach ($data['tahun'] as  $value) {
-            if ($value == null) {
-                continue;
-            }
-            array_push($tahun, $value);
-        }
 
         $dataAnggota = DataAnggota::create([
             'nik' => $data['nik'],
@@ -55,33 +46,8 @@ class formDataAnggotaController extends Controller
             'wilayah' => $data['wilayah'],
         ]);
 
-        $kaderisasi = $data['kaderisasi'];
-        $pelatihan = [];
-
-        if ($kaderisasi[0] === "1") {
-            foreach ($kaderisasi as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => 0,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $item, // Menggunakan nilai dari $kaderisasi langsung
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        } else {
-            foreach ($tahun as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => $item,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $kaderisasi[$index], // Menggunakan indeks loop untuk mengakses nilai yang sesuai dari $kaderisasi
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        }
-        Kaderisasi::insert($pelatihan);
+        // Prasyarat (LKPL→LKPD, LKPA/TOT→LKPD+LKPL) ikut tersimpan; tahun dipasangkan per pelatihan.
+        \App\Models\Pelatihan::simpanKaderisasi($dataAnggota->id, (array) ($data['kaderisasi'] ?? []), (array) ($data['tahun'] ?? []));
 
         return redirect()->route('home');
     }
