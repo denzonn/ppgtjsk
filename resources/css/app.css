@@ -290,3 +290,20 @@ table.dataTable thead th, table.dataTable thead td, table.dataTable.no-footer { 
     .btn-simpan { @apply inline-flex items-center gap-2 rounded-[10px] bg-ink-500 px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink-800; }
     .f-info { @apply flex items-start gap-2.5 rounded-[10px] border border-admin-border bg-slate-50 p-4 text-[13px] text-slate-600; }
 }
+
+/* Navbar transparan di atas hero foto penuh beranda; kembali putih saat di-scroll / menu mobile dibuka (data-solid dari app.js). */
+[data-navbar][data-transparan]:not([data-solid]) {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+[data-navbar][data-transparan]:not([data-solid]) :is(ul > li > a, ul > li button) {
+    border-color: #fff;
+}
+/* Warna teks di layer base: !important di layer awal mengalahkan text-pub! (menu aktif) di layer utilities. */
+@layer base {
+    [data-navbar][data-transparan]:not([data-solid]) :is(ul > li > a, ul > li button, a > span > span, [data-navbar-toggle]) {
+        color: #fff !important;
+    }
+}
+[data-navbar] { transition: background-color 0.2s, box-shadow 0.2s; }

@@ -84,6 +84,22 @@ class SaranController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+    /** Saran "Perlu dicek" dinyatakan layak. */
+    public function setujui(Saran $saran)
+    {
+        $saran->update(['perlu_dicek' => false, 'alasan_cek' => null]);
+
+        return back()->with('success', 'Saran disetujui.');
+    }
+
+    /** Tandai / batalkan iseng. Saran berikutnya dari pengirim yang sama otomatis masuk "Perlu dicek". */
+    public function iseng(Saran $saran)
+    {
+        $saran->update(['iseng' => ! $saran->iseng, 'perlu_dicek' => false]);
+
+        return back()->with('success', $saran->iseng ? 'Saran ditandai iseng dan disembunyikan.' : 'Tanda iseng dibatalkan.');
+    }
+
     public function destroy($id)
     {
         Saran::findOrFail($id)->delete();

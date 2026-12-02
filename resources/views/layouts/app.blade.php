@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id" class="motion-safe:scroll-smooth">
 
 <head>
     <meta charset="utf-8">

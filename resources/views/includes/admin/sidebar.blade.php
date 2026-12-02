@@ -43,7 +43,7 @@
                 'Data Keuangan' => 'keuangan',
                 'Iuran Anggota' => 'iuran.index',
             ]],
-            ['Unit Usaha', 'storefront', null, [], ['Segera Hadir' => null]],
+            ['Unit Usaha', 'storefront', 'unit-usaha.index', ['admin/unit-usaha*']],
             ['Saran', 'chat_bubble_outline', 'saran.index', ['admin/saran*']],
         ],
         'Sistem' => [

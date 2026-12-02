@@ -3,7 +3,8 @@
     $active = 'text-pub! lg:border-b-2 lg:border-pub';
     $ppgtActive = request()->is('kegiatan*', 'gallery*', 'profil*', 'dokument*');
 @endphp
-<nav data-navbar class="group/nav fixed inset-x-0 top-0 z-50 bg-white/95 font-beranda shadow-[0_1px_0_rgba(16,24,40,0.06)] backdrop-blur">
+{{-- Beranda tanpa agenda (hero foto penuh): navbar transparan di atas foto. --}}
+<nav data-navbar @if (request()->is('/') && isset($kegiatanMingguan) && $kegiatanMingguan->isEmpty()) data-transparan @endif class="group/nav fixed inset-x-0 top-0 z-50 bg-white/95 font-beranda shadow-[0_1px_0_rgba(16,24,40,0.06)] backdrop-blur">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-6 px-6 py-3">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2">
             <img src="{{ \App\Models\SiteImage::url('logo') }}" class="size-10 rounded-xl object-cover" alt="" />

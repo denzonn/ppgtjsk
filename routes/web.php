@@ -144,6 +144,9 @@ Route::prefix('admin')
         Route::resource('jenis-inventaris', JenisInventarisController::class)->except('show');
         Route::resource('inventaris', InventarisController::class)->except('show');
         Route::resource('saran', SaranController::class)->only(['index', 'destroy']);
+        Route::patch('saran/{saran}/setujui', [SaranController::class, 'setujui'])->name('saran.setujui');
+        Route::patch('saran/{saran}/iseng', [SaranController::class, 'iseng'])->name('saran.iseng');
+        Route::resource('unit-usaha', \App\Http\Controllers\Admin\UnitUsahaController::class)->except('show');
         Route::resource('faq', FaqController::class)->except('show');
         Route::resource('keuangan/pemasukan', PemasukkanController::class)->except('show');
         Route::resource('keuangan/pengeluaran', PengeluaranController::class)->except('show');

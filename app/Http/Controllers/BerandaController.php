@@ -29,11 +29,14 @@ class BerandaController extends Controller
         $bidang = Bidang::where('periode_id', $pid)->orderBy('id')->get()->reject(fn ($b) => str_contains(mb_strtolower($b->nama_bidang), 'kelompok'))->values();
         $anggota = AnggotaBidang::aktif()->diBidang()->with('jabatan')->where('periode_id', $pid)->orderBy('id')->get()->groupBy('bidangs_id');
 
-        // Kegiatan seminggu: mulai hari ini sampai 7 hari ke depan; kalau kosong, 5 agenda terakhir.
+        // Kegiatan seminggu: hari ini s.d. 7 hari ke depan (agenda yang sudah lewat tidak ditampilkan).
         $mingguan = KegiatanMingguan::with('kegiatan')->whereBetween('tanggal', [today(), today()->addDays(7)])->orderBy('tanggal')->orderBy('waktu')->get();
-        if ($mingguan->isEmpty()) {
-            $mingguan = KegiatanMingguan::with('kegiatan')->orderByDesc('tanggal')->take(5)->get()->sortBy('tanggal')->values();
-        }
+
+        // Ulang tahun anggota 7 hari ke depan: [tanggal, [anggota...]]. Tampil sebagai bagian tersendiri;
+        // kalau tidak ada kegiatan & jadwal, bagian ini menggantikan bagian Kegiatan (lihat view).
+        $semua = DataAnggota::where('status_active', true)->get(['nama', 'tanggal_lahir', 'wilayah']);
+        $ultah = collect(range(0, 6))->map(fn ($n) => [$t = today()->addDays($n), \App\Support\UlangTahun::pada($semua, $t)])
+            ->filter(fn ($x) => $x[1])->values();
 
         return view('pages.home', [
             'periode' => $periode,
@@ -49,6 +52,7 @@ class BerandaController extends Controller
             'pengurus' => $bidang->map(fn ($b) => $anggota[$b->id] ?? collect())->all(),
             'faq' => faq::all(),
             'kegiatanMingguan' => $mingguan,
+            'ultah' => $ultah,
             'sekilasAnggota' => SekilasAnggota::all(),
             'pundiKasih' => PundiKasih::all(),
         ]);

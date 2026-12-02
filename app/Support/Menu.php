@@ -39,6 +39,7 @@ class Menu
             'inventaris' => ['Inventaris', 'inventory_2', ['inventaris', 'jenis-inventaris']],
             'keuangan' => ['Data Keuangan', 'account_balance_wallet', ['keuangan', 'pemasukan', 'pengeluaran', 'piutang']],
             'iuran' => ['Iuran Anggota', 'savings', ['iuran']],
+            'unit-usaha' => ['Unit Usaha', 'storefront', ['unit-usaha']],
             'saran' => ['Saran', 'chat_bubble_outline', ['saran']],
         ],
         'Sistem' => [
