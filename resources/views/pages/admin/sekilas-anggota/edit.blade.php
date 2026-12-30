@@ -17,7 +17,7 @@
                     <h2 class="text-base font-semibold text-admin-heading">Konten Pengumuman &amp; Kontak Kelompok</h2>
                     <p class="mt-1 text-[13px] text-slate-500">Teks ini tampil di bagian Sekilas Anggota supaya anggota mudah menghubungi pengurus kelompok untuk layanan kasih maupun pelayanan ibadah.</p>
                 </div>
-                <textarea name="description" id="description" rows="8" class="f-input" data-pratinjau="isi">{!! old('description', $data->description) !!}</textarea>
+                <textarea name="description" id="description" rows="8" class="f-input" data-pratinjau="isi">{{ old('description', $data->description) }}</textarea>
                 <div class="f-info"><span class="material-symbols-outlined text-[18px]! text-ink-500">info</span>Pastikan nomor WhatsApp pengurus kelompok aktif dan ditulis lengkap agar anggota baru langsung bisa terhubung.</div>
                 <div class="f-aksi">
                     <a href="{{ route('sekilas-anggota.index') }}" class="btn-batal">Batal</a>

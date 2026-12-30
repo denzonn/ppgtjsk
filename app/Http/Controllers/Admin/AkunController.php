@@ -47,7 +47,7 @@ class AkunController extends Controller
     public function update(Request $request, User $akun)
     {
         abort_unless($this->bolehAturAkses($akun), 403);
-        $akun->update(['akses' => $this->akses($request)]);
+        $akun->update(['akses' => $this->akses($request, $akun)]);
 
         return redirect()->route('akun.index')->with('success', 'Akses menu '.$akun->name.' diperbarui.');
     }
@@ -58,10 +58,14 @@ class AkunController extends Controller
     }
 
     /** Menu yang dicentang, dibatasi ke menu milik pembuat. Semua tercentang → null (= semua menu, termasuk menu baru nanti). */
-    private function akses(Request $request): ?array
+    private function akses(Request $request, ?User $akun = null): ?array
     {
         $boleh = auth()->user()->modulDiizinkan();
         $dipilih = array_values(array_intersect($boleh, (array) $request->input('akses', [])));
+        // Menu yang tidak dimiliki pengubah tampil terkunci di form: biarkan seperti semula, jangan ikut tercabut.
+        if ($akun) {
+            $dipilih = array_merge($dipilih, array_values(array_diff($akun->modulDiizinkan(), $boleh)));
+        }
         if (! $dipilih) {
             throw ValidationException::withMessages(['akses' => 'Pilih minimal satu menu yang boleh diakses.']);
         }

@@ -18,7 +18,8 @@ class KeuanganController extends Controller
         $pengeluaran = PengeluaranKeuangan::select('tanggal', 'keterangan', 'jumlah')->selectRaw("'Keluar' as jenis")
             ->orderBy('tanggal', 'asc');
 
-        $keuangan = $pemasukan->union($pengeluaran)
+        // unionAll: union biasa membuang transaksi kembar (tanggal, keterangan, jumlah sama) sehingga saldo salah.
+        $keuangan = $pemasukan->unionAll($pengeluaran)
             ->orderBy('tanggal', 'asc')
             ->get();
 

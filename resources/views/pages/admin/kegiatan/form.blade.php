@@ -1,5 +1,5 @@
 {{-- Form tambah/ubah kegiatan. $kegiatan = null saat tambah; $program = daftar program kerja; $linkDrive = array link. --}}
-<x-admin.form :kembali="route('kegiatan.index')" :label="$kegiatan ? 'Ubah Agenda & Dokumentasi' : 'Agenda & Dokumentasi'"
+<x-admin.form :kembali="route('program-kerja.index', $kegiatan ? ['tahun' => $kegiatan->tahun, 'program' => $kegiatan->program_id] : [])" :label="$kegiatan ? 'Ubah Agenda & Dokumentasi' : 'Agenda & Dokumentasi'"
     :judul="$kegiatan ? 'Edit Kegiatan PPGT' : 'Tambah Kegiatan PPGT'" lebar="6xl">
     <x-slot:aksi>
         <button type="submit" form="formKegiatan" class="btn-simpan"><span class="material-symbols-outlined text-[18px]!">event_available</span>Simpan Kegiatan</button>
@@ -11,7 +11,7 @@
         <section class="f-kartu lg:col-span-8">
             @php
                 $daftarTahun = $periode?->daftarTahun() ?? [now()->year];
-                $programLama = $program->firstWhere('id', old('program_id', $kegiatan?->program_id));
+                $programLama = $program->firstWhere('id', old('program_id', $kegiatan?->program_id ?? request('program'))); // ?program= dari tombol Catat kegiatan
                 $tahunAwal = (int) ($programLama?->tahun ?? (in_array((int) request('tahun'), $daftarTahun, true) ? request('tahun') : $periode?->tahunBawaan()));
             @endphp
             {{-- Tahun hanya untuk menyaring program; tahun kegiatan otomatis = tahun program kerjanya. --}}
@@ -41,7 +41,7 @@
                     <select name="program_id" id="program_id" class="f-input" data-pratinjau="program" required>
                         <option value="">— Pilih program kerja —</option>
                         @foreach ($program as $item)
-                            <option value="{{ $item->id }}" data-tahun="{{ $item->tahun }}" @selected(old('program_id', $kegiatan?->program_id) == $item->id)>{{ $item->name }}</option>
+                            <option value="{{ $item->id }}" data-tahun="{{ $item->tahun }}" @selected($programLama?->id === $item->id)>{{ $item->name }}</option>
                         @endforeach
                     </select>
                     <span class="hidden font-normal text-bronze-700" data-program-kosong>
@@ -51,12 +51,12 @@
             </div>
             <div class="f-label">
                 <span>Deskripsi Kegiatan <span class="f-wajib">*</span></span>
-                <textarea name="description" id="description" rows="5" class="f-input" data-pratinjau="desk">{!! old('description', $kegiatan?->description) !!}</textarea>
+                <textarea name="description" id="description" rows="5" class="f-input" data-pratinjau="desk">{{ old('description', $kegiatan?->description) }}</textarea>
             </div>
             <div class="f-label">
                 <span>Tautan Google Drive</span>
                 <div id="link-inputs" class="flex flex-col gap-2">
-                    @foreach (count($linkDrive ?? []) ? $linkDrive : [''] as $i => $link)
+                    @foreach (array_values((array) old('link_drive', $linkDrive)) ?: [''] as $i => $link)
                         <div class="link-row flex gap-2">
                             <input type="text" name="link_drive[]" class="f-input f-mono flex-1" placeholder="https://drive.google.com/..." value="{{ $link }}">
                             @if ($i === 0)

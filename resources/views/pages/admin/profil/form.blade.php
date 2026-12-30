@@ -15,7 +15,7 @@
             </label>
             <div class="f-label">
                 <span>Sejarah Kepengurusan</span>
-                <textarea name="content" id="content" rows="8" class="f-input" data-pratinjau="sejarah">{!! old('content', $profil?->content) !!}</textarea>
+                <textarea name="content" id="content" rows="8" class="f-input" data-pratinjau="sejarah">{{ old('content', $profil?->content) }}</textarea>
             </div>
             @include('pages.admin.partials.photo-picker', [
                 'name' => 'photo', 'label' => $profil ? 'Ganti Foto Kepengurusan (opsional)' : 'Foto Kepengurusan', 'required' => !$profil, 'shape' => 'wide',

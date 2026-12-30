@@ -23,7 +23,7 @@
                         </div>
                         <div class="min-w-0 flex-1">
                             <h2 class="text-sm font-bold leading-7">{{ $item->judul }}</h2>
-                            <p class="line-clamp-2 text-sm leading-7 text-admin-text">{{ strip_tags($item->isi) }}</p>
+                            <p class="line-clamp-2 text-sm leading-7 text-admin-text">{{ html_entity_decode(strip_tags($item->isi)) }}</p>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                 @if ($item->file)
                                     <a href="{{ $item->file }}" target="_blank"

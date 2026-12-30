@@ -90,7 +90,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit" data-konfirmasi-judul="Hapus jabatan {{ $item->nama_jabatan }}?"
-                                data-konfirmasi="{{ $orang->isEmpty() ? 'Jabatan ini belum dipakai pengurus.' : $orang->count() . ' pengurus di jabatan ini ikut terhapus.' }}"
+                                data-konfirmasi="{{ $orang->isEmpty() ? 'Jabatan ini belum dipakai pengurus.' : 'Masih dipakai ' . $orang->count() . ' pengurus, jadi tidak bisa dihapus.' }}"
                                 class="w-full rounded-lg border border-admin-border px-3 py-1.5 text-xs font-semibold text-danger-600 hover:bg-danger-50">Hapus jabatan</button>
                         </form>
                     </details>

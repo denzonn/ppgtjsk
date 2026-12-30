@@ -13,7 +13,7 @@
                 <span class="text-xs font-semibold tracking-[0.3px] text-pub-muted">Gereja Toraja • Makassar</span>
             </span>
         </a>
-        <button type="button" data-navbar-toggle aria-label="Buka menu"
+        <button type="button" data-navbar-toggle aria-label="Menu" aria-expanded="false"
             class="ml-auto rounded-lg px-3 py-1 text-xl text-pub-ink lg:hidden">
             <i class="fa-solid fa-bars"></i>
         </button>
@@ -24,9 +24,9 @@
             <li><a href="{{ route('form-anggota') }}" class="{{ $link }} {{ request()->is('form-anggota*') ? $active : '' }}">Keanggotaan</a></li>
             <li><a href="{{ route('iuran') }}" class="{{ $link }} {{ request()->is('iuran*') ? $active : '' }}">Iuran</a></li>
             <li class="group/dd relative">
-                <a href="#" class="{{ $link }} {{ $ppgtActive ? $active : '' }} inline-flex items-center gap-1">
+                <button type="button" class="{{ $link }} {{ $ppgtActive ? $active : '' }} inline-flex items-center gap-1">
                     PPGT <i class="fa-solid fa-chevron-down text-[10px]"></i>
-                </a>
+                </button>
                 <div
                     class="invisible absolute left-0 top-full z-10 min-w-48 translate-y-[-6px] rounded-xl bg-white py-2 opacity-0 shadow-[0_12px_32px_rgba(16,24,40,0.12)] transition-all duration-200 group-focus-within/dd:visible group-focus-within/dd:translate-y-0 group-focus-within/dd:opacity-100 group-hover/dd:visible group-hover/dd:translate-y-0 group-hover/dd:opacity-100 lg:mt-2">
                     @foreach ([['profil', 'Profil', 'profil*'], ['document', 'Dokumen', 'dokument*'], ['kegiatan', 'Kegiatan', 'kegiatan*'], ['gallery', 'Galeri', 'gallery*']] as [$route, $label, $pattern])

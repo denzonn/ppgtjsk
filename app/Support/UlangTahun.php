@@ -44,9 +44,9 @@ class UlangTahun
             $kapan . ' (' . $tanggal->locale('id')->isoFormat('dddd, D MMMM YYYY') . '):',
         ];
         foreach ($anggota as $i => $a) {
-            $umur = Carbon::parse($a->tanggal_lahir)->diffInYears($tanggal->copy()->endOfDay());
+            $umur = $tanggal->year - Carbon::parse($a->tanggal_lahir)->year; // selisih tahun: lahir 29 Feb yang dirayakan 28 Feb tetap tepat
             $wa = \App\Models\KontakSitus::nomorWa($a->no_hp);
-            $info = array_filter([(int) $umur . ' th', $a->wilayah, $html ? null : $a->no_hp]);
+            $info = array_filter([$umur . ' th', $a->wilayah, $html ? null : $a->no_hp]);
             $nama = $html ? '<b>' . $e($a->nama) . '</b>' : $a->nama;
             $baris[] = ($i + 1) . '. ' . $nama . ' (' . $e(implode(' • ', $info)) . ')';
 

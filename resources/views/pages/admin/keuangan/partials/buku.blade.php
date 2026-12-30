@@ -26,7 +26,7 @@
     } else {
         $statistik = [['Total ' . strtolower($judul), rupiah($data->sum(fn ($i) => nominal($i->jumlah))), $data->count() . ' transaksi'],
             ['Bulan ini', rupiah($bulanIni->sum(fn ($i) => nominal($i->jumlah))), $bulanIni->count() . ' transaksi · ' . now()->locale('id')->isoFormat('MMMM')],
-            ['Rata-rata', rupiah($data->count() ? $data->avg(fn ($i) => nominal($i->jumlah)) : 0), 'per transaksi']];
+            ['Rata-rata', rupiah((int) round($data->avg(fn ($i) => nominal($i->jumlah)) ?? 0)), 'per transaksi']];
     }
 @endphp
 

@@ -25,9 +25,7 @@ class ProfilController extends BaseController
     public function update(Request $request, $id)
     {
         $profil = Profil::findOrFail($id);
-        $profil->update([
-            'content' => $request->content,
-        ]);
+        $profil->update($request->validate(['content' => 'required|string']));
 
         return $this->sendResponse($profil, 'Successfully update profil');
     }

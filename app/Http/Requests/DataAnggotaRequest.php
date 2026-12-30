@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Kelompok;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Form data anggota: publik (formulir keanggotaan) dan admin (tambah/ubah).
  * Di admin, isian identitas boleh kosong supaya anggota hasil import yang datanya belum lengkap tetap bisa disunting.
+ * Saat ubah, pilihan (golongan darah, status, dll.) juga boleh tetap kosong daripada terisi nilai karangan.
  */
 class DataAnggotaRequest extends FormRequest
 {
@@ -20,6 +22,7 @@ class DataAnggotaRequest extends FormRequest
     {
         $id = $this->route('data_anggotum'); // terisi saat ubah anggota (admin)
         $wajib = $this->is('admin/*') ? 'nullable' : 'required';
+        $pilih = $id ? 'nullable' : 'required';
         $unik = fn ($kolom) => Rule::unique('data_anggotas', $kolom)->ignore($id);
 
         return [
@@ -30,19 +33,20 @@ class DataAnggotaRequest extends FormRequest
             'tempat_lahir' => "$wajib|string|max:255",
             'tanggal_lahir' => "$wajib|date|before:today",
             'alamat' => "$wajib|string|max:500",
-            'jenis_kelamin' => 'required|in:Laki-laki,Perempuan',
-            'golongan_darah' => 'required|in:A,B,AB,O,Tidak Tahu',
-            'rhesus' => 'required|in:+,-,Tidak Tahu',
-            'bersedia' => 'required|in:Ya,Tidak',
-            'status' => 'required|in:Menikah,Belum Menikah',
-            'keanggotaan' => 'required|in:SIDI,BAPTIS,BAPTIS DEWASA,BELUM',
-            'pendidikan' => 'required|string|max:100',
-            'pekerjaan' => 'required|string|max:100',
-            'domisili' => 'required|string|max:100',
+            'jenis_kelamin' => "$pilih|in:Laki-laki,Perempuan",
+            'golongan_darah' => "$pilih|in:A,B,AB,O,Tidak Tahu",
+            'rhesus' => "$pilih|in:+,-,Tidak Tahu",
+            'bersedia' => "$pilih|in:Ya,Tidak",
+            'status' => "$pilih|in:Menikah,Belum Menikah",
+            'keanggotaan' => "$pilih|in:SIDI,BAPTIS,BAPTIS DEWASA,BELUM",
+            'pendidikan' => "$pilih|string|max:100",
+            'pekerjaan' => "$pilih|string|max:100",
+            'domisili' => "$pilih|string|max:100",
             'nama_ayah' => "$wajib|string|max:255",
             'nama_ibu' => "$wajib|string|max:255",
-            'keterangan_tinggal' => 'required|string|max:100',
-            'wilayah' => 'required|string|max:100',
+            'keterangan_tinggal' => "$pilih|string|max:100",
+            // Pendaftar publik hanya boleh memilih kelompok yang ada di formulir.
+            'wilayah' => [$pilih, 'string', 'max:100', ...($this->is('form-anggota/*') ? [Rule::in(Kelompok::pilihan()->pluck('nama'))] : [])],
             'keterangan_anggota' => 'nullable|string|max:100',
             'kaderisasi' => 'required|array|min:1',
             'kaderisasi.*' => 'integer|exists:pelatihans,id',

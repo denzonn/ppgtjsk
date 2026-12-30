@@ -85,23 +85,19 @@ class FotoKsbController extends Controller
         $ksb = FotoKsb::findOrFail($id);
 
         if ($request->hasFile('foto')) {
-            if($ksb->foto){
-                Storage::disk('public')->delete(PublicUrl::toPath($ksb->getRawOriginal('foto')));
+            // Data awal memakai satu file foto bersama: jangan dihapus selama masih dipakai baris lain.
+            $lama = $ksb->getRawOriginal('foto');
+            if ($lama && ! FotoKsb::withoutGlobalScope('periode')->where('foto', $lama)->whereKeyNot($ksb->id)->exists()) {
+                Storage::disk('public')->delete(PublicUrl::toPath($lama));
             }
-            $images = $request->file('foto');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "foto-ksb" . $ksb->jabatan . "." . $extension;
-
-            $data['foto'] = $images->storeAs('foto-ksb', $file_name, 'public');
+            $data['foto'] = $request->file('foto')->store('foto-ksb', 'public');
         } else {
             unset($data['foto']);
         }
 
         $ksb->update($data);
 
-        return redirect()->route('foto-ksb.index')->with('success', 'Data KSB berhasil diubah!');;
+        return redirect()->route('foto-ksb.index')->with('success', 'Data KSB berhasil diubah!');
     }
 
     /**

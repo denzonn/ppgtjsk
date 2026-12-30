@@ -93,9 +93,13 @@ class KelompokController extends Controller
         $data = $request->validate(['dari' => 'nullable|string', 'ke' => 'required|integer']);
         $ke = Kelompok::findOrFail($data['ke']); // global scope: hanya kelompok periode aktif
 
-        $n = DataAnggota::when(filled($data['dari']), fn ($q) => $q->where('wilayah', $data['dari']),
-            fn ($q) => $q->where(fn ($q) => $q->whereNull('wilayah')->orWhere('wilayah', '')))
-            ->update(['wilayah' => $ke->nama]);
+        // Dicocokkan di PHP: MySQL menyamakan "kelompok 1" / "Kelompok 1 " dengan "Kelompok 1", jadi anggota yang
+        // sudah ada di kelompok periode ini bisa ikut terpindah.
+        $nama = Kelompok::pluck('nama');
+        $dari = trim($data['dari'] ?? '');
+        $ids = DataAnggota::get(['id', 'wilayah'])
+            ->filter(fn ($a) => trim((string) $a->wilayah) === $dari && ! $nama->containsStrict($a->wilayah))->modelKeys();
+        $n = DataAnggota::whereIn('id', $ids)->update(['wilayah' => $ke->nama]);
 
         return back()->with('success', "$n anggota dipindahkan ke {$ke->nama}.");
     }

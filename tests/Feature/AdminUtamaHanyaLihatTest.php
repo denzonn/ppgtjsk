@@ -57,7 +57,7 @@ class AdminUtamaHanyaLihatTest extends TestCase
         $this->post(route('akun.store'), [
             'data_anggota_id' => $this->anggota('baru@example.com')->id,
             'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
-            'periode_id' => $this->p->id,
+            'periode_id' => $this->p->id, 'akses' => ['artikel'],
         ])->assertSessionHasNoErrors();
         $this->post(route('periode.store'), ['tahun_mulai' => 2026, 'tahun_selesai' => 2028])->assertSessionHasNoErrors();
         $this->post(route('periode.pilih'), ['periode_id' => $this->p->id])->assertSessionHasNoErrors();
@@ -78,6 +78,7 @@ class AdminUtamaHanyaLihatTest extends TestCase
 
     public function test_admin_periode_tetap_bisa_input()
     {
+        $this->siapkanPeriode($this->p, ['kelompok', 'bidang']);
         $this->actingAs(User::factory()->admin($this->p)->create())
             ->post(route('jabatan.store'), ['nama_jabatan' => 'Bendahara']);
 

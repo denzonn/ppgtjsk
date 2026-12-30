@@ -36,6 +36,7 @@ class ProfilPeriodeTest extends TestCase
     {
         $p2 = Periode::firstOrCreate(['tahun_mulai' => 2026, 'tahun_selesai' => 2028]);
         $akun = User::factory()->admin($p2)->create();
+        $this->siapkanPeriode($p2);
 
         $this->actingAs($akun)->put(route('profil-ppgt.update', $this->profil->id), [
             'periode_id' => $this->lama->id,
@@ -50,7 +51,7 @@ class ProfilPeriodeTest extends TestCase
     public function test_accessor_periode_untuk_halaman_publik()
     {
         $this->assertSame('Periode 2018 - 2020', $this->profil->periode);
-        $this->get(route('profil'))->assertOk()->assertSee('Periode 2018 - 2020');
+        $this->get(route('profil'))->assertOk()->assertSee('Periode 2018 – 2020');
     }
 
     public function test_migrasi_membaca_format_periode_lama()

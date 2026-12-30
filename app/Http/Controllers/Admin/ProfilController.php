@@ -50,13 +50,7 @@ class ProfilController extends Controller
         $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "periode-" . Periode::find($data['periode_id'])->label() . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         }
 
         Profil::create($data);
@@ -108,13 +102,7 @@ class ProfilController extends Controller
                 Storage::disk('public')->delete(PublicUrl::toPath($profil->getRawOriginal('photo')));
             }
 
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "periode-" . Periode::find($data['periode_id'])->label() . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         }else {
             unset($data['photo']);
         }
@@ -135,9 +123,10 @@ class ProfilController extends Controller
         //
     }
 
-    public function  uploadImage()
+    public function uploadImage(Request $request)
     {
-        // Code upload here
+        $request->validate(['upload' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:5120']);
+
         $post = new Profil();
         $post->id = 0;
         $post->exists = true;
@@ -154,7 +143,7 @@ class ProfilController extends Controller
         return $request->validate([
             'periode_id' => 'required|exists:periodes,id',
             'content' => 'required|string',
-            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
     }
 }

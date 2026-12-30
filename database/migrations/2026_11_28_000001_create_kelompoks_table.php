@@ -29,7 +29,9 @@ return new class extends Migration
                 DB::table('kelompoks')->insert(['periode_id' => $periodeId, 'nama' => $nama, 'keterangan' => $ket, 'created_at' => now(), 'updated_at' => now()]);
             }
         }
-        DB::table('data_anggotas')->whereIn('wilayah', ['1', '2'])->update(['wilayah' => DB::raw("CONCAT('Kelompok ', wilayah)")]);
+        foreach (['1', '2'] as $no) {
+            DB::table('data_anggotas')->where('wilayah', $no)->update(['wilayah' => 'Kelompok '.$no]);
+        }
     }
 
     public function down()

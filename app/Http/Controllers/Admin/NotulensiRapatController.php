@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Casts\PublicUrl;
-
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\NotulensiRapat;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class NotulensiRapatController extends Controller
 {
+    use SimpanBerkas;
+
     /**
      * Display a listing of the resource.
      *
@@ -46,13 +46,7 @@ class NotulensiRapatController extends Controller
         $data = $this->valid($request, true);
 
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "notulensi-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanBerkas($request->file('file'), 'file', 'notulensi', $data['judul']);
         }
 
         NotulensiRapat::create($data);
@@ -99,22 +93,14 @@ class NotulensiRapatController extends Controller
         $notulen = NotulensiRapat::findOrFail($id);
 
         if ($request->hasFile('file')) {
-            if($notulen->file){
-                Storage::disk('public')->delete(PublicUrl::toPath($notulen->getRawOriginal('file')));
-            }
-
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "notulensi-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanBerkas($request->file('file'), 'file', 'notulensi', $data['judul']);
         } else {
             unset($data['file']);
         }
 
+        $lama = $notulen->getRawOriginal('file');
         $notulen->update($data);
+        $this->hapusBerkas($notulen, 'file', $lama);
 
         return redirect()->route('notulensi-rapat.index');
     }
@@ -128,9 +114,8 @@ class NotulensiRapatController extends Controller
     public function destroy($id)
     {
         $notulen = NotulensiRapat::findOrFail($id);
-        Storage::disk('public')->delete(PublicUrl::toPath($notulen->getRawOriginal('file')));
-
         $notulen->delete();
+        $this->hapusBerkas($notulen, 'file', $notulen->getRawOriginal('file'));
 
         return redirect()->route('notulensi-rapat.index');
     }
@@ -140,7 +125,7 @@ class NotulensiRapatController extends Controller
         return $request->validate([
             'judul' => 'required|string|max:255',
             'tanggal' => 'required|date',
-            'isi' => 'nullable|string',
+            'isi' => 'required|string',
             'file' => ($baru ? 'required' : 'nullable') . '|file|mimes:pdf,doc,docx|max:10240',
         ]);
     }

@@ -19,6 +19,7 @@ return new class extends Migration
 
     private function geser(int $jam): void
     {
+        if (DB::getDriverName() !== 'mysql') return; // tes (SQLite) selalu mulai dari database kosong
         $kolom = DB::select("SELECT table_name AS t, column_name AS c FROM information_schema.columns
             WHERE table_schema = DATABASE() AND data_type IN ('timestamp', 'datetime') AND table_name <> 'migrations'");
         foreach (collect($kolom)->groupBy('t') as $tabel => $daftar) {

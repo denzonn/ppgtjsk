@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title')
-    Detail Kegiatan - PPGT Jemaat Satria Kasih
+    {{ $artikel->judul }} — PPGT Jemaat Satria Kasih
 @endsection
 
 
@@ -31,7 +31,7 @@
                                     class="h-[250px] w-full rounded-lg object-cover">
                                 <div class="mt-[5px] text-xl font-semibold text-[#393E46]">{{ $item->judul }}</div>
                                 <div class="mt-[3px] text-sm text-[#393E46]">
-                                    {!! \Illuminate\Support\Str::limit(strip_tags($item->isi), 200) !!}</div>
+                                    {{ \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags($item->isi))), 200) }}</div>
                             </a>
                         @endforeach
                     </div>

@@ -26,6 +26,7 @@ class JadwalKegiatanController extends BaseController
     public function store(Request $request)
     {
         $data = $this->valid($request, true);
+        Kegiatan::pastikanAda($data['kegiatan_id'], 'kegiatan_id', 'Kegiatan tidak ditemukan di periode ini.');
 
         KegiatanMingguan::create($data);
 
@@ -45,7 +46,11 @@ class JadwalKegiatanController extends BaseController
     {
         $data = $this->valid($request, false);
 
-        KegiatanMingguan::findOrFail($id)->update($data);
+        $jadwal = KegiatanMingguan::findOrFail($id);
+        if ((int) $data['kegiatan_id'] !== (int) $jadwal->kegiatan_id) {
+            Kegiatan::pastikanAda($data['kegiatan_id'], 'kegiatan_id', 'Kegiatan tidak ditemukan di periode ini.');
+        }
+        $jadwal->update($data);
 
         return $this->sendResponse($data, 'Successfully update kegiatan mingguan');
     }
@@ -64,7 +69,7 @@ class JadwalKegiatanController extends BaseController
         return $request->validate([
             'kegiatan_id' => 'required|integer|exists:kegiatans,id',
             'tanggal' => 'required|date',
-            'waktu' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'waktu' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
             'tempat' => 'required|string|max:255',
             'maps' => 'nullable|url|max:500',
         ]);

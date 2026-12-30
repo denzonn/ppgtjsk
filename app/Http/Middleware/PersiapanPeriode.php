@@ -67,6 +67,7 @@ class PersiapanPeriode
             return response()->json(['success' => false, 'message' => $pesan], 423);
         }
 
-        return redirect()->route("{$kurang}.index")->with('warning', $pesan);
+        // Akun tanpa akses ke menu langkah ini akan ditolak lagi di sana; tahan di dashboard supaya pesannya tetap terbaca.
+        return redirect()->route($request->user()->bolehAkses("{$kurang}.index") ? "{$kurang}.index" : 'dashboard')->with('warning', $pesan);
     }
 }

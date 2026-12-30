@@ -85,50 +85,11 @@
                                     <td>{{ $item->bersedia }}</td>
                                     <td>{{ $item->status }}</td>
                                     <td>{{ $item->keanggotaan }}</td>
-                                    <td>
-                                        @foreach ($kaderisasi[$loop->index] as $kader)
-                                            {{-- Cek apakah dia isinya LKPD --}}
-                                            @if ($kader->pelatihan_id === 'LKPD')
-                                                <!-- Tampilkan data kaderisasi -->
-                                                <span>Tahun {{ $kader->tahun }}</span>
-                                            @elseif ($kader->pelatihan_id === 'Belum Pernah Ikut')
-                                                <span>-</span>
-                                            @endif
-                                        @endforeach
-                                    </td>
-                                    <td>
-                                        @foreach ($kaderisasi[$loop->index] as $kader)
-                                            {{-- Cek apakah dia isinya LKPD --}}
-                                            @if ($kader->pelatihan_id === 'LKPL')
-                                                <!-- Tampilkan data kaderisasi -->
-                                                <span>Tahun {{ $kader->tahun }}</span>
-                                            @elseif ($kader->pelatihan_id === 'Belum Pernah Ikut')
-                                                <span>-</span>
-                                            @endif
-                                        @endforeach
-                                    </td>
-                                    <td>
-                                        @foreach ($kaderisasi[$loop->index] as $kader)
-                                            {{-- Cek apakah dia isinya LKPD --}}
-                                            @if ($kader->pelatihan_id === 'LKPA')
-                                                <!-- Tampilkan data kaderisasi -->
-                                                <span>Tahun {{ $kader->tahun }}</span>
-                                            @elseif ($kader->pelatihan_id === 'Belum Pernah Ikut')
-                                                <span>-</span>
-                                            @endif
-                                        @endforeach
-                                    </td>
-                                    <td>
-                                        @foreach ($kaderisasi[$loop->index] as $kader)
-                                            {{-- Cek apakah dia isinya LKPD --}}
-                                            @if ($kader->pelatihan_id === 'TOT')
-                                                <!-- Tampilkan data kaderisasi -->
-                                                <span>Tahun {{ $kader->tahun }}</span>
-                                            @elseif ($kader->pelatihan_id === 'Belum Pernah Ikut')
-                                                <span>-</span>
-                                            @endif
-                                        @endforeach
-                                    </td>
+                                    @php $kader = $kaderisasi[$item->id] ?? collect(); @endphp
+                                    @foreach (['LKPD', 'LKPL', 'LKPA', 'TOT'] as $p)
+                                        {{-- Tahun "0" = ikut, tetapi tahunnya tidak diketahui --}}
+                                        <td>{{ $kader->has($p) ? ($kader[$p] ? 'Tahun ' . $kader[$p] : 'Ya') : ($kader->has('Belum Pernah Ikut') ? '-' : '') }}</td>
+                                    @endforeach
                                     <td>{{ $item->pendidikan }}</td>
                                     <td>{{ $item->pekerjaan }}</td>
                                     <td>{{ $item->domisili }}</td>
@@ -164,7 +125,11 @@
                 },
                 dom: 'Bfrtip',
                 buttons: [
-                    'copy', 'csv', 'excel', 'print'
+                    'copy', 'csv', {
+                        extend: 'excel',
+                        // NIK (kolom A) sebagai teks: angka 16 digit dibulatkan Excel sehingga digit terakhir berubah.
+                        customize: (xlsx) => $('row c[r^="A"][t="n"]', xlsx.xl.worksheets['sheet1.xml']).attr('t', 'str'),
+                    }, 'print'
                 ],
 
             });

@@ -27,4 +27,17 @@ abstract class TestCase extends BaseTestCase
             'nama' => 'Anggota '.$email, 'email' => $email, 'tanggal_lahir' => '2000-01-01', 'status_active' => $aktif,
         ]);
     }
+
+    /** Isi data dasar periode (Kelompok → Bidang → Jabatan) supaya menu lain terbuka, lihat middleware PersiapanPeriode. */
+    protected function siapkanPeriode(\App\Models\Periode $p, array $langkah = ['kelompok', 'bidang', 'jabatan']): void
+    {
+        $isi = [
+            'kelompok' => fn () => \App\Models\Kelompok::forceCreate(['nama' => 'Kelompok Dasar', 'periode_id' => $p->id]),
+            'bidang' => fn () => \App\Models\Bidang::forceCreate(['nama_bidang' => 'Bidang Dasar', 'foto_bidang' => 'dasar.jpg', 'periode_id' => $p->id]),
+            'jabatan' => fn () => \App\Models\JabatanBidang::forceCreate(['nama_jabatan' => 'Jabatan Dasar', 'periode_id' => $p->id]),
+        ];
+        foreach ($langkah as $l) {
+            $isi[$l]();
+        }
+    }
 }

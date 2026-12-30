@@ -28,8 +28,10 @@ class RenunganController extends BaseController
             'judul' => 'nullable|string|max:255',
             'ayat' => 'nullable|string|max:255',
             'isi' => 'nullable|string',
-            'url_youtube' => 'nullable|string|max:500',
+            'url_youtube' => 'nullable|url:http,https|max:255',
         ]);
+
+        $renungan = array_map(fn ($v) => $v ?? '', $renungan); // semua kolom NOT NULL
 
         $data->update($renungan);
 

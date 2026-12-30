@@ -39,7 +39,7 @@
             </label>
             <div class="f-label">
                 <span>Deskripsi Kegiatan <span class="f-wajib">*</span></span>
-                <textarea name="description" id="description" rows="5" class="f-input" data-pratinjau="desk">{!! old('description', $program?->description) !!}</textarea>
+                <textarea name="description" id="description" rows="5" class="f-input" data-pratinjau="desk">{{ old('description', $program?->description) }}</textarea>
             </div>
             <div class="f-aksi">
                 <a href="{{ route('program-kerja.index') }}" class="btn-batal">Batal</a>

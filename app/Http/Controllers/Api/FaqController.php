@@ -19,8 +19,8 @@ class FaqController extends BaseController
     public function store(Request $request)
     {
         $validation = Validator::make($request->all(), [
-            'pertanyaan' => 'required',
-            'jawaban' => 'required',
+            'pertanyaan' => 'required|string|max:255',
+            'jawaban' => 'required|string|max:5000',
         ]);
 
         if($validation->fails()){
@@ -45,8 +45,8 @@ class FaqController extends BaseController
     public function update(Request $request, $id)
     {
         $validation = Validator::make($request->all(), [
-            'pertanyaan' => 'required',
-            'jawaban' => 'required',
+            'pertanyaan' => 'required|string|max:255',
+            'jawaban' => 'required|string|max:5000',
         ]);
 
         if($validation->fails()){

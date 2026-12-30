@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Models\Kegiatan;
 use App\Models\Periode;
 use App\Models\ProgramKerja;
 use Illuminate\Http\Request;
@@ -14,10 +15,14 @@ class ProgramKerjaController extends Controller
     public function index()
     {
         $tahun = Periode::tahunDipilih();
-        $semua = ProgramKerja::with('bidang')->withCount('kegiatan')->orderBy('tahun')->orderBy('name')->get();
+        $semua = ProgramKerja::with(['bidang', 'kegiatan' => fn ($q) => $q->withCount('galeri')->latest()])
+            ->withCount('kegiatan')->orderBy('tahun')->orderBy('name')->get();
+        $tampil = $tahun ? $semua->where('tahun', $tahun) : $semua;
 
         return view('pages.admin.program-kerja.index', [
-            'program' => $tahun ? $semua->where('tahun', $tahun) : $semua,
+            'program' => $tampil,
+            // Unggulan yang tidak tampil di tab ini: dipertahankan saat menyimpan pilihan.
+            'unggulanLain' => Kegiatan::where('checked', true)->whereNotIn('id', $tampil->flatMap->kegiatan->pluck('id'))->pluck('id'),
             'perTahun' => $semua->countBy('tahun'),
             'tahun' => $tahun,
             'periode' => Periode::aktif(),
@@ -75,7 +80,7 @@ class ProgramKerjaController extends Controller
         return $request->validate([
             'name' => 'required|string|max:255',
             'bidang_id' => 'required',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:2000',
             'tahun' => ['required', 'integer', Rule::in(Periode::aktif()?->daftarTahun() ?? [now()->year])],
         ], ['tahun.in' => 'Tahun harus di dalam masa periode.']);
     }

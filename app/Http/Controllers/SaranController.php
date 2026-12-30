@@ -39,9 +39,11 @@ class SaranController extends Controller
             'saran' => 'required|string|min:10|max:2000',
         ], [
             'saran.required' => 'Saran belum diisi.',
+            'saran.max' => 'Saran terlalu panjang, maksimal 2000 karakter.',
             'saran.min' => 'Saran terlalu pendek, tulis minimal 10 karakter.',
         ]);
-        $data = array_map(fn ($v) => is_string($v) ? trim(strip_tags($v)) : $v, $data);
+        // Buang tag HTML saja; strip_tags() ikut memotong teks biasa seperti "umur <17 tahun".
+        $data = array_map(fn ($v) => is_string($v) ? trim(preg_replace('~</?[a-z][^>]*>~i', '', $v)) : $v, $data);
         $teks = $data['saran'];
         $semua = $teks . ' ' . ($data['nama'] ?? '');
 

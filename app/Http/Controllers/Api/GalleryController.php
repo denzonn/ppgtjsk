@@ -29,11 +29,12 @@ class GalleryController extends BaseController
     public function store(Request $request)
     {
         $data = $request->all();
+        $request->validate(['kegiatan_id' => 'required|integer']);
 
         $kegiatan = Kegiatan::pastikanAda($data['kegiatan_id'] ?? null, 'kegiatan_id', 'Kegiatan tidak ditemukan di periode ini.');
         $name = $kegiatan->name;
         $this->validate($request, [
-            'photo' => 'required',
+            'photo' => 'required|array',
             'photo.*' => 'image|mimes:jpeg,png,jpg,gif,svg|max:3072'
         ]);
 
@@ -41,8 +42,7 @@ class GalleryController extends BaseController
             $images = $request->file('photo');
 
             foreach ($images as $image) {
-                $extension = $image->getClientOriginalExtension();
-                $file_name = "kegiatan-" . $name . "-" . uniqid() . "." . $extension;
+                $file_name = "kegiatan-" . \Str::limit(\Str::slug($name), 80, '') . "-" . uniqid() . "." . $image->extension();
 
                 $path = $image->storeAs('photo', $file_name, 'public');
 

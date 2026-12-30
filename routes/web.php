@@ -81,6 +81,7 @@ Route::post('/', [SaranCon::class, 'store'])
 Route::get('/form-anggota', [formDataAnggotaController::class, 'index'])
     ->name('form-anggota');
 Route::post('/form-anggota/create', [formDataAnggotaController::class, 'store'])
+    ->middleware('throttle:10,1')
     ->name('form-anggota-store');
 
 // Untuk layanan cron berbasis URL (mis. cron-job.org) bila hosting tidak punya cron perintah. Tanpa CRON_TOKEN di .env → 404.
@@ -127,6 +128,7 @@ Route::prefix('admin')
         Route::get('data-anggota-import', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'index'])->name('data-anggota.import');
         Route::post('data-anggota-import/baca', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'baca'])->name('data-anggota.import.baca');
         Route::post('data-anggota-import/simpan', [\App\Http\Controllers\Admin\ImportAnggotaController::class, 'simpan'])->name('data-anggota.import.simpan');
+        Route::post('data-anggota-domisili', [DataAnggotaController::class, 'pindahDomisili'])->name('data-anggota.domisili');
         Route::post('data-anggota-gabung', [DataAnggotaController::class, 'gabung'])->name('data-anggota.gabung');
         Route::post('data-anggota-bukan-ganda', [DataAnggotaController::class, 'bukanGanda'])->name('data-anggota.bukan-ganda');
         Route::resource('artikel', ArtikelController::class)->except('show');
@@ -161,12 +163,12 @@ Route::prefix('admin')
         ->name('keuangan');
         Route::get('data-anggota-approval', [DataAnggotaController::class, 'approval'])->name('data-anggota.approval');
         Route::get('data-anggota-approval-detail/{id}', [DataAnggotaController::class, 'detailApproval'])->name('data-anggota.detail-approval');
-        Route::get('data-anggota-acc/{id}', [DataAnggotaController::class, 'accData'])->name('data-anggota.accData');
+        Route::patch('data-anggota-acc/{id}', [DataAnggotaController::class, 'accData'])->name('data-anggota.accData');
         Route::get('data-anggota-print', [DataAnggotaController::class, 'print'])
         ->name('data-anggota.print');
         Route::get('inventaris-print', [InventarisController::class, 'print'])
         ->name('inventaris.print');
-        Route::post('upload', [AdminProfilController::class, 'uploadImage'])->name('ckeditor.upload');
+        Route::post('upload', [AdminProfilController::class, 'uploadImage'])->name('ckeditor.upload-profil');
 
         Route::post('upload-artikel', [ArtikelController::class, 'uploadImage'])->name('ckeditor.upload');
     });

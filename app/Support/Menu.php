@@ -4,7 +4,7 @@ namespace App\Support;
 
 /**
  * Daftar modul admin untuk hak akses per akun (users.akses). Kunci modul = awalan nama route,
- * mis. route "pemasukan.create" termasuk modul "keuangan". Dashboard & utilitas selalu boleh.
+ * mis. route "pemasukan.create" termasuk modul "keuangan"; nama segmen API yang berbeda ikut didaftarkan (mis. "dokument"). Dashboard & utilitas selalu boleh.
  */
 class Menu
 {
@@ -12,8 +12,8 @@ class Menu
     const MODUL = [
         'Beranda' => [
             'site-image' => ['Gambar Situs', 'wallpaper', ['site-image']],
-            'renungan-harian' => ['Renungan', 'auto_stories', ['renungan-harian']],
-            'kegiatan-mingguan' => ['Kegiatan Mingguan', 'date_range', ['kegiatan-mingguan']],
+            'renungan-harian' => ['Renungan', 'auto_stories', ['renungan-harian', 'renungan']],
+            'kegiatan-mingguan' => ['Kegiatan Mingguan', 'date_range', ['kegiatan-mingguan', 'jadwal-kegiatan']],
             'faq' => ['FAQ', 'quiz', ['faq']],
             'sekilas-anggota' => ['Sekilas Anggota', 'campaign', ['sekilas-anggota']],
             'link-terkait' => ['Link Terkait', 'link', ['link-terkait']],
@@ -24,16 +24,15 @@ class Menu
             'pengurus' => ['Pengurus, Bidang & Jabatan', 'account_tree', ['pengurus', 'bidang', 'jabatan']],
             'foto-ksb' => ['Foto KSB', 'photo_camera', ['foto-ksb']],
             'kelompok' => ['Kelompok', 'diversity_3', ['kelompok']],
-            'program-kerja' => ['Program Kerja', 'task_alt', ['program-kerja']],
+            'program-kerja' => ['Program Kerja & Kegiatan', 'task_alt', ['program-kerja', 'kegiatan', 'checked-activity']],
             'notulensi-rapat' => ['Notulensi Rapat', 'description', ['notulensi-rapat']],
             'data-anggota' => ['Keanggotaan', 'group', ['data-anggota']],
-            'profil-ppgt' => ['Profil', 'badge', ['profil-ppgt']],
-            'document' => ['Dokumen', 'folder', ['document']],
+            'profil-ppgt' => ['Profil', 'badge', ['profil-ppgt', 'profil']],
+            'document' => ['Dokumen', 'folder', ['document', 'dokument']],
         ],
         'Konten' => [
             'artikel' => ['Artikel', 'article', ['artikel']],
-            'kegiatan' => ['Kegiatan', 'event', ['kegiatan', 'checked-activity']],
-            'gallery-kegiatan' => ['Galeri Kegiatan', 'photo_library', ['gallery-kegiatan']],
+            'gallery-kegiatan' => ['Galeri Kegiatan', 'photo_library', ['gallery-kegiatan', 'gallery']],
         ],
         'Aset & Keuangan' => [
             'inventaris' => ['Inventaris', 'inventory_2', ['inventaris', 'jenis-inventaris']],

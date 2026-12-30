@@ -3,8 +3,8 @@ import './notif';
 const nav = document.querySelector('[data-navbar]');
 if (nav) {
     const update = () => nav.toggleAttribute('data-solid', window.scrollY > 0 || nav.hasAttribute('data-open'));
-    nav.querySelector('[data-navbar-toggle]')?.addEventListener('click', () => {
-        nav.toggleAttribute('data-open');
+    nav.querySelector('[data-navbar-toggle]')?.addEventListener('click', (e) => {
+        e.currentTarget.setAttribute('aria-expanded', nav.toggleAttribute('data-open'));
         update();
     });
     window.addEventListener('scroll', update, { passive: true });
@@ -199,7 +199,11 @@ document.querySelectorAll('[data-pratinjau]').forEach((input) => {
     const ambil = () => {
         if (input.type === 'radio') return document.querySelector(`input[name="${input.name}"]:checked`)?.value ?? '';
         if (input.tagName === 'SELECT') return input.value === '' ? '' : (input.selectedOptions[0]?.textContent.trim() ?? '');
-        if (input.tagName === 'TEXTAREA' || input.isContentEditable) return (input.value ?? input.textContent).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (input.tagName === 'TEXTAREA' || input.isContentEditable) {
+            // Isi CKEditor berupa HTML: buang tag, lalu ubah entitas (&amp;, &nbsp;) jadi teks biasa.
+            const polos = (input.value ?? input.textContent).replace(/<[^>]+>/g, ' ');
+            return new DOMParser().parseFromString(polos, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+        }
         return input.value.trim();
     };
     const isi = () => {

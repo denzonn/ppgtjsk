@@ -31,6 +31,7 @@ class BidangPeriodeTest extends TestCase
         $this->p1 = Periode::firstOrCreate(['tahun_mulai' => 2024, 'tahun_selesai' => 2026]);
         $this->p2 = Periode::firstOrCreate(['tahun_mulai' => 2026, 'tahun_selesai' => 2028]);
         $this->akun = User::factory()->admin($this->p2)->create();
+        $this->siapkanPeriode($this->p2, ['kelompok']);
     }
 
     protected function tearDown(): void
@@ -88,8 +89,9 @@ class BidangPeriodeTest extends TestCase
     public function test_pengurus_ditolak_kalau_bidang_periode_lain()
     {
         $lama = $this->bidang('Lama', $this->p1);
+        $this->siapkanPeriode($this->p2, ['bidang']);
         $j = JabatanBidang::create(['nama_jabatan' => 'K', 'periode_id' => $this->p2->id]);
-        $this->actingAs($this->akun)->post(route('pengurus.store'), ['nama_anggota' => 'Ani', 'jabatans_id' => $j->id,
+        $this->actingAs($this->akun)->post(route('pengurus.store'), ['posisi' => 'bidang', 'data_anggota_id' => $this->anggota('ani@x.com')->id, 'jabatans_id' => $j->id,
             'bidangs_id' => $lama->id, 'foto' => UploadedFile::fake()->image('a.jpg')])
             ->assertSessionHasErrors('bidangs_id');
         $this->assertSame(0, AnggotaBidang::count());
@@ -105,6 +107,7 @@ class BidangPeriodeTest extends TestCase
 
     public function test_salin_format_jabatan()
     {
+        $this->siapkanPeriode($this->p2, ['bidang']);
         JabatanBidang::create(['nama_jabatan' => 'Ketua', 'periode_id' => $this->p1->id]);
         $this->actingAs($this->akun)->post(route('jabatan.salin-format'));
         $this->assertDatabaseHas('jabatan_bidangs', ['nama_jabatan' => 'Ketua', 'periode_id' => $this->p2->id]);
@@ -115,7 +118,7 @@ class BidangPeriodeTest extends TestCase
         $b = $this->bidang('Musik', $this->p2, 1);
         $this->pengurus($b);
         $j = JabatanBidang::first();
-        $data = ['nama_anggota' => 'Ani', 'jabatans_id' => $j->id, 'bidangs_id' => $b->id,
+        $data = ['posisi' => 'bidang', 'data_anggota_id' => $this->anggota('ani@x.com')->id, 'nama_anggota' => 'Ani', 'jabatans_id' => $j->id, 'bidangs_id' => $b->id,
             'foto' => \Illuminate\Http\UploadedFile::fake()->image('a.jpg')];
 
         $this->actingAs($this->akun)->post(route('pengurus.store'), $data)->assertSessionHasErrors('bidangs_id');
@@ -136,12 +139,12 @@ class BidangPeriodeTest extends TestCase
         $q = $this->pengurus($lain, 'Cici');
 
         $this->actingAs($this->akun)->put(route('pengurus.update', $p->id), [
-            'nama_anggota' => 'Budi Baru', 'jabatans_id' => $p->jabatans_id, 'bidangs_id' => $b->id,
+            'data_anggota_id' => $this->anggota('budi@x.com')->id, 'jabatans_id' => $p->jabatans_id, 'bidangs_id' => $b->id,
         ])->assertSessionHasNoErrors();
-        $this->assertSame('Budi Baru', $p->fresh()->nama_anggota);
+        $this->assertSame('Anggota budi@x.com', $p->fresh()->nama_anggota);
 
         $this->actingAs($this->akun)->put(route('pengurus.update', $q->id), [
-            'nama_anggota' => 'Cici', 'jabatans_id' => $q->jabatans_id, 'bidangs_id' => $b->id,
+            'data_anggota_id' => $this->anggota('cici@x.com')->id, 'jabatans_id' => $q->jabatans_id, 'bidangs_id' => $b->id,
         ])->assertSessionHasErrors('bidangs_id');
     }
 }

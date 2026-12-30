@@ -20,16 +20,7 @@ class PiutangController extends BaseController
         $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str keterangan
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "piutang" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/piutang', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'assets/keuangan/piutang', 'piutang-' . $data['keterangan']);
         } else {
             $data['photo'] = asset('images/nodata.jpg');
         }
@@ -52,26 +43,29 @@ class PiutangController extends BaseController
     {
         $data = $this->valid($request, false);
 
+        $item = PiutangKeuangan::findOrFail($id); // sebelum file disimpan
+
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str keterangan
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "piutang" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/piutang', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'assets/keuangan/piutang', 'piutang-' . $data['keterangan']);
         } else {
             unset($data['photo']);
         }
+        if (! ($data['status'] ?? null)) {
+            unset($data['status']); // kosong = status lama dipertahankan
+        }
 
-        $item = PiutangKeuangan::findOrFail($id);
-
-        $item->update($data);
+        $this->perbarui($item, $data, 'photo');
 
         return $this->sendResponse($item, 'Successfully update piutang');
+    }
+
+    public function destroy($id)
+    {
+        $piutang = PiutangKeuangan::findOrFail($id);
+
+        $piutang->delete();
+
+        return $this->sendResponse($piutang, 'Successfully delete piutang');
     }
 
     /** Aturan isian (sama dengan form admin); $baru = tambah, false = ubah. */
@@ -79,7 +73,7 @@ class PiutangController extends BaseController
     {
         return $request->validate([
             'keterangan' => 'required|string|max:255',
-            'jumlah' => 'required|integer|min:1',
+            'jumlah' => 'required|integer|min:1|max:2147483647',
             'status' => 'nullable|in:Lunas,Belum Lunas',
             'catatan' => 'nullable|string|max:1000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',

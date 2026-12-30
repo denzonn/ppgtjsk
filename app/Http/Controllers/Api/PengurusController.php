@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaBidang;
 use App\Models\Bidang;
+use App\Models\DataAnggota;
 use App\Models\JabatanBidang;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class PengurusController extends BaseController
 {
@@ -20,24 +21,12 @@ class PengurusController extends BaseController
 
     public function store(Request $request)
     {
-        $this->validate($request, [
-            'foto' => 'required|image|mimes:png,jpg,svg,jpeg|max:5120',
-        ]);
-
-        $data = $request->all();
-        Bidang::pastikanMuat($data['bidangs_id'] ?? null);
-        if ($data['jabatans_id'] ?? null) {
-            JabatanBidang::pastikanAda($data['jabatans_id'], 'jabatans_id', 'Jabatan tidak ditemukan di periode ini.');
-        }
+        $data = $this->valid($request, true);
+        Bidang::pastikanMuat($data['bidangs_id']);
+        JabatanBidang::pastikanAda($data['jabatans_id'], 'jabatans_id', 'Jabatan tidak ditemukan di periode ini.');
 
         if ($request->hasFile('foto')) {
-            $images = $request->file('foto');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "foto-pengurus" . $data['nama_anggota'] . "." . $extension;
-
-            $data['foto'] = $images->storeAs('assets/foto-pengurus', $file_name, 'public');
+            $data['foto'] = $this->simpanFile($request, 'foto', 'assets/foto-pengurus', 'foto-pengurus-' . $data['nama_anggota']);
         }
 
         $data = AnggotaBidang::create($data);
@@ -70,41 +59,73 @@ class PengurusController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $this->validate($request, [
-            'foto' => 'image|mimes:png,jpg,svg,jpeg|max:5120',
-        ]);
+        $data = $this->valid($request, false);
 
-        $data = $request->all();
-
-        $pengurus = AnggotaBidang::findOrFail($id);
-        Bidang::pastikanMuat($data['bidangs_id'] ?? null, $pengurus->id);
-        if ($data['jabatans_id'] ?? null) {
-            JabatanBidang::pastikanAda($data['jabatans_id'], 'jabatans_id', 'Jabatan tidak ditemukan di periode ini.');
+        $pengurus = AnggotaBidang::aktif()->findOrFail($id);
+        if ($pengurus->diKelompok()) {
+            unset($data['bidangs_id'], $data['jabatans_id']); // pengurus kelompok tidak punya bidang/jabatan
+        }
+        $data += ['nama_anggota' => $pengurus->nama_anggota];
+        if ($data['nama_anggota'] !== $pengurus->nama_anggota && ! isset($data['data_anggota_id'])) {
+            $data['data_anggota_id'] = null; // orangnya diganti: tautan ke anggota lama tidak berlaku lagi
+        }
+        $pengurus->fill(\Arr::except($data, 'foto'));
+        if ($pengurus->isDirty() && ! $pengurus->bolehDiubah()) {
+            // Sama dengan panel admin: lewat masa koreksi hanya foto yang boleh diganti.
+            throw ValidationException::withMessages(['nama_anggota' => $this->pesanTerkunci($pengurus)]);
+        }
+        if ($pengurus->isDirty('bidangs_id')) {
+            Bidang::pastikanMuat($pengurus->bidangs_id, $pengurus->id);
+        }
+        if ($pengurus->isDirty('jabatans_id')) {
+            JabatanBidang::pastikanAda($pengurus->jabatans_id, 'jabatans_id', 'Jabatan tidak ditemukan di periode ini.');
         }
 
         if ($request->hasFile('foto')) {
-            $images = $request->file('foto');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "foto-pengurus" . $data['nama_anggota'] . "." . $extension;
-
-            $data['foto'] = $images->storeAs('assets/foto-pengurus', $file_name, 'public');
+            $data['foto'] = $this->simpanFile($request, 'foto', 'assets/foto-pengurus', 'foto-pengurus-' . $data['nama_anggota']);
         } else {
             unset($data['foto']);
         }
 
-        $pengurus->update($data);
+        $this->perbarui($pengurus, $data, 'foto');
 
         return $this->sendResponse($pengurus, 'Successfully update pengurus');
     }
 
     public function destroy($id)
     {
-        $pengurus = AnggotaBidang::findOrFail($id);
+        $pengurus = AnggotaBidang::aktif()->findOrFail($id);
+        if (! $pengurus->bolehDiubah()) {
+            return $this->sendError($this->pesanTerkunci($pengurus), [], 422);
+        }
 
         $pengurus->delete();
+        $this->hapusFile($pengurus, 'foto', $pengurus->getRawOriginal('foto'));
 
         return $this->sendResponse($pengurus, 'Successfully delete pengurus');
+    }
+
+    private function pesanTerkunci(AnggotaBidang $p): string
+    {
+        return $p->getOriginal('nama_anggota') . ' sudah lebih dari ' . AnggotaBidang::BATAS_UBAH_HARI
+            . ' hari menjabat. Gunakan Pergantian (PAW / reshuffle / akhiri) di panel admin supaya riwayatnya tetap tersimpan.';
+    }
+
+    /** Hanya kolom ini yang diterima; masa tugas (mulai, selesai, jenis, …) diatur lewat Pergantian di panel admin. */
+    private function valid(Request $request, bool $baru): array
+    {
+        $data = $request->validate([
+            'data_anggota_id' => 'nullable|integer|exists:data_anggotas,id',
+            'nama_anggota' => ($baru ? 'required_without:data_anggota_id|nullable' : 'nullable') . '|string|max:255',
+            'bidangs_id' => $baru ? 'required|integer' : 'nullable|integer',
+            'jabatans_id' => $baru ? 'required|integer' : 'nullable|integer',
+            'foto' => ($baru ? 'required' : 'nullable') . '|image|mimes:png,jpg,svg,jpeg|max:5120',
+        ]);
+        $data = array_filter($data, fn ($v) => $v !== null); // kosong saat ubah = tidak diganti
+        if ($a = DataAnggota::find($data['data_anggota_id'] ?? null)) {
+            $data['nama_anggota'] = $a->nama;
+        }
+
+        return $data;
     }
 }

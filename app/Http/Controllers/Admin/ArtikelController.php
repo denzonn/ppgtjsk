@@ -45,10 +45,7 @@ class ArtikelController extends Controller
         $data['slug'] = \Str::slug($request->judul);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-            $extension = $images->getClientOriginalExtension();
-            $file_name = "artikel-" . $data['slug'] . "." . $extension;
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         }
 
         $newTagsArray = array_values(array_filter(array_map('trim', explode(',', (string) $request->tags))));
@@ -88,7 +85,7 @@ class ArtikelController extends Controller
     public function edit($id)
     {
         $data = Artikel::findOrFail($id);
-        $tagsArray = json_decode($data->tags);
+        $tagsArray = json_decode($data->tags) ?? [];
 
         return view('pages.admin.artikel.edit', compact('data', 'tagsArray'));
     }
@@ -105,18 +102,10 @@ class ArtikelController extends Controller
         $data = $this->valid($request, false);
         $data['slug'] = \Str::slug($request->judul);
         $artikel = Artikel::findOrFail($id);
+        $fotoLama = $artikel->getRawOriginal('photo');
 
         if ($request->hasFile('photo')) {
-            // Hapus foto lama jika ada
-            if ($artikel->photo) {
-                Storage::disk('public')->delete(PublicUrl::toPath($artikel->getRawOriginal('photo')));
-            }
-
-            // Upload foto baru
-            $images = $request->file('photo');
-            $extension = $images->getClientOriginalExtension();
-            $file_name = "artikel-" . $data['slug'] . "." . $extension;
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         } else {
             // Jika tidak ada foto yang diunggah, gunakan foto dari artikel yang sudah ada
             $data['photo'] = $artikel->photo;
@@ -133,6 +122,9 @@ class ArtikelController extends Controller
             'tanggal' => $data['tanggal'],
             'isi' => $data['isi'],
         ]);
+        if ($request->hasFile('photo')) {
+            PublicUrl::hapusFile($artikel, 'photo', $fotoLama);
+        }
 
         return redirect()->route('artikel.index');
     }
@@ -148,8 +140,8 @@ class ArtikelController extends Controller
     {
         // Delete photo
         $article = Artikel::findOrFail($id);
-        Storage::disk('public')->delete(PublicUrl::toPath($article->getRawOriginal('photo')));
         $article->delete();
+        PublicUrl::hapusFile($article, 'photo', $article->getRawOriginal('photo'));
 
         return redirect()->route('artikel.index');
     }
@@ -157,7 +149,7 @@ class ArtikelController extends Controller
     public function uploadImage(Request $request)
     {
         $request->validate([
-            'upload' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
+            'upload' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
         $images = $request->file('upload')->store('ckeditor-image-artikel', 'public');

@@ -15,7 +15,7 @@
             ]],
         ],
         'Organisasi' => [
-            ['Pengurus', 'account_tree', null, ['admin/foto-ksb*', 'admin/pengurus*', 'admin/jabatan*', 'admin/bidang*', 'admin/kelompok*', 'admin/program-kerja*', 'admin/notulensi-rapat*'], [
+            ['Pengurus', 'account_tree', null, ['admin/foto-ksb*', 'admin/pengurus*', 'admin/jabatan*', 'admin/bidang*', 'admin/kelompok*', 'admin/program-kerja*', 'admin/kegiatan', 'admin/kegiatan/*', 'admin/notulensi-rapat*'], [
                 'Foto KSB' => 'foto-ksb.index',
                 'Bidang' => 'bidang.index',
                 'Jabatan' => 'jabatan.index',
@@ -32,10 +32,7 @@
         ],
         'Konten' => [
             ['Artikel', 'article', 'artikel.index', ['admin/artikel*']],
-            ['Kegiatan', 'event', null, ['admin/kegiatan', 'admin/kegiatan/*', 'admin/gallery-kegiatan*'], [
-                'Kegiatan' => 'kegiatan.index',
-                'Galeri Kegiatan' => 'gallery-kegiatan.index',
-            ]],
+            ['Galeri Kegiatan', 'photo_library', 'gallery-kegiatan.index', ['admin/gallery-kegiatan*']],
         ],
         'Aset & Keuangan' => [
             ['Asset', 'inventory_2', null, ['admin/inventaris*', 'admin/jenis-inventaris*', 'admin/keuangan*', 'admin/iuran*'], [
@@ -80,7 +77,7 @@
     $idle = 'font-medium text-admin-text hover:bg-admin-body hover:text-admin-heading';
     $current = 'bg-admin-light font-semibold text-admin';
     $user = Auth::user();
-    $memberCount = \App\Models\DataAnggota::count();
+    $memberCount = \App\Models\DataAnggota::where('status_active', true)->count();
 @endphp
 
 <aside
@@ -127,7 +124,7 @@
                                     @foreach ($children as $childLabel => $childRoute)
                                         @php
                                             $url = $childRoute ? route($childRoute) : '#';
-                                            $childActive = $childRoute && str_starts_with(url()->current(), $url);
+                                            $childActive = $childRoute && (str_starts_with(url()->current(), $url) || ($childRoute === 'program-kerja.index' && request()->is('admin/kegiatan/*')));
                                         @endphp
                                         <li>
                                             <a href="{{ $url }}" @if ($childActive) aria-current="page" @endif

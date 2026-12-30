@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Casts\PublicUrl;
-
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\Dokument;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class DokumentController extends Controller
 {
+    use SimpanBerkas;
+
     /**
      * Display a listing of the resource.
      *
@@ -47,13 +47,7 @@ class DokumentController extends Controller
 
 
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "dokumen-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanBerkas($request->file('file'), 'file', 'dokumen', $data['judul']);
         }
 
         Dokument::create($data);
@@ -100,23 +94,15 @@ class DokumentController extends Controller
         $document = Dokument::findOrFail($id);
 
         if ($request->hasFile('file')) {
-            if($document->file){
-                Storage::disk('public')->delete(PublicUrl::toPath($document->getRawOriginal('file')));
-            }
-
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "dokumen-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanBerkas($request->file('file'), 'file', 'dokumen', $data['judul']);
         } else {
             unset($data['file']);
         }
 
 
+        $lama = $document->getRawOriginal('file');
         $document->update($data);
+        $this->hapusBerkas($document, 'file', $lama);
 
         return redirect()->route('document.index');
     }
@@ -131,9 +117,8 @@ class DokumentController extends Controller
     {
         $document = Dokument::findOrFail($id);
 
-        Storage::disk('public')->delete(PublicUrl::toPath($document->getRawOriginal('file')));
-        
         $document->delete();
+        $this->hapusBerkas($document, 'file', $document->getRawOriginal('file'));
 
         return redirect()->route('document.index');
     }

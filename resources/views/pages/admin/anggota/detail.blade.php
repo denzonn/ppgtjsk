@@ -72,10 +72,13 @@
                     @endforeach
                 </div>
                 <div class="flex flex-col gap-2 border-t border-admin-border pt-4">
-                    <a href="{{ route('data-anggota.accData', $data->id) }}"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-success-500 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink-800">
+                    <form action="{{ route('data-anggota.accData', $data->id) }}" method="POST">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-success-500 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink-800">
                         <span class="material-symbols-outlined text-[18px]!">check_circle</span>Setujui Anggota
-                    </a>
+                        </button>
+                    </form>
                     <form action="{{ route('data-anggota.destroy', $data->id) }}" method="POST">
                         @csrf
                         @method('DELETE')

@@ -10,6 +10,9 @@ class DataAnggota extends Model
     use \App\Models\Concerns\TercatatDiLog;
     use HasFactory;
 
+    /** Pilihan Keterangan Domisili. */
+    const DOMISILI = ['Di Dalam Wilayah Pelayanan', 'Di Luar Wilayah Pelayanan'];
+
     protected $table = 'data_anggotas';
 
     protected $fillable = [

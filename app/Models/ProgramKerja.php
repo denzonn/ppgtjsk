@@ -27,11 +27,19 @@ class ProgramKerja extends Model
         static::creating(function (self $p) {
             $p->tahun ??= Periode::find($p->periode_id)?->tahunBawaan() ?? Periode::aktif()?->tahunBawaan() ?? now()->year;
         });
-        // Kegiatan selalu ikut tahun program kerjanya.
+        // Kolom description tidak boleh null di database.
+        static::saving(function (self $p) {
+            $p->description ??= '';
+        });
+        // Kegiatan selalu ikut tahun & bidang program kerjanya.
         static::updated(function (self $p) {
-            if ($p->wasChanged('tahun')) {
-                Kegiatan::withoutGlobalScopes()->where('program_id', $p->id)->update(['tahun' => $p->tahun]);
+            if ($p->wasChanged(['tahun', 'bidang_id'])) {
+                Kegiatan::withoutGlobalScopes()->where('program_id', $p->id)->update(['tahun' => $p->tahun, 'bidang_id' => $p->bidang_id]);
             }
+        });
+        // Lewat model (bukan cascade database) supaya foto kegiatan ikut dibersihkan & tercatat di log.
+        static::deleting(function (self $p) {
+            Kegiatan::withoutGlobalScopes()->where('program_id', $p->id)->get()->each->delete();
         });
     }
 

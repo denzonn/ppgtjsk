@@ -20,8 +20,11 @@ class KegiatanMingguan extends Model
         'maps',
     ];
 
+    protected $casts = ['tempat' => \App\Casts\HtmlBersih::class];
+
+    /** Agenda mingguan berlanjut antar periode, jadi kegiatannya bisa milik periode lain. */
     public function kegiatan()
     {
-        return $this->belongsTo(Kegiatan::class, 'kegiatan_id', 'id');
+        return $this->belongsTo(Kegiatan::class, 'kegiatan_id', 'id')->withoutGlobalScope('periode');
     }
 }

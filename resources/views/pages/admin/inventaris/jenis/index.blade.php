@@ -76,7 +76,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit" data-konfirmasi-judul="Hapus jenis {{ $item->nama }}?"
-                                data-konfirmasi="{{ $barang ? $barang . ' barang memakai jenis ini.' : 'Belum ada barang dengan jenis ini.' }}"
+                                data-konfirmasi="{{ $barang ? $barang . ' barang memakai jenis ini; pindahkan atau hapus barangnya dulu.' : 'Belum ada barang dengan jenis ini.' }}"
                                 class="w-full rounded-lg border border-admin-border px-3 py-1.5 text-xs font-semibold text-danger-600 hover:bg-danger-50">Hapus jenis</button>
                         </form>
                     </details>

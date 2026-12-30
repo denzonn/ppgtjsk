@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Casts\PublicUrl;
-
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\PengeluaranKeuangan;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class PengeluaranController extends Controller
 {
+    use SimpanBerkas;
+
     /**
      * Display a listing of the resource.
      *
@@ -46,16 +46,7 @@ class PengeluaranController extends Controller
         $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str nama
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "slip-keluar" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/pengeluaran', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'assets/keuangan/pengeluaran', 'slip-keluar', $data['keterangan']);
         } else {
             $data['photo'] = asset('images/nodata.jpg');
         }
@@ -105,23 +96,13 @@ class PengeluaranController extends Controller
 
 
         if ($request->hasFile('photo')) {
-            //Hapus foto lama
-            Storage::disk('local')->delete('public/' . PublicUrl::toPath($item->getRawOriginal('photo')));
-
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str nama
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "slip-keluar" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/pengeluaran', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'assets/keuangan/pengeluaran', 'slip-keluar', $data['keterangan']);
         } else {
             unset($data['photo']);
         }
+        $lama = $item->getRawOriginal('photo');
         $item->update($data);
+        $this->hapusBerkas($item, 'photo', $lama);
 
         return redirect()->route('pengeluaran.index');
     }
@@ -145,7 +126,7 @@ class PengeluaranController extends Controller
     {
         return $request->validate([
             'keterangan' => 'required|string|max:255',
-            'jumlah' => 'required|integer|min:1',
+            'jumlah' => 'required|integer|min:1|max:2147483647',
             'tanggal' => 'required|date|before_or_equal:today',
             'catatan' => 'nullable|string|max:1000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',

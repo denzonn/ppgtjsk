@@ -30,6 +30,7 @@ class IsolasiPeriodeTest extends TestCase
         $this->lama = Bidang::create(['nama_bidang' => 'Lama', 'foto_bidang' => 'a.jpg', 'periode_id' => $this->p1->id]);
         $this->baru = Bidang::create(['nama_bidang' => 'Baru', 'foto_bidang' => 'b.jpg', 'periode_id' => $this->p2->id]);
         $this->akun = User::factory()->admin($this->p2)->create();
+        $this->siapkanPeriode($this->p2, ['kelompok']);
     }
 
     protected function tearDown(): void

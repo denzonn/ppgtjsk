@@ -8,12 +8,13 @@
     @php
         $field = 'block w-full rounded-lg border border-admin-border bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-admin focus:ring-4 focus:ring-admin/10';
         $label = 'mb-1.5 block text-sm font-semibold text-admin-heading';
-        $dipilih = old('bulan', $iuran->bulan ?? []);
+        // Setelah galat validasi, semua centang kosong berarti old('bulan') tidak ada: jangan kembali ke isi database.
+        $dipilih = old('bulan', session()->hasOldInput() ? [] : ($iuran->bulan ?? []));
         $sekarang = (int) old('tahun', $iuran->tahun) === now()->year ? now()->month : 12;
     @endphp
 
-    <form action="{{ $iuran->exists ? route('iuran.update', $iuran->id) : route('iuran.store') }}" method="POST"
-        class="mx-auto flex w-full max-w-3xl flex-col gap-5" data-form-iuran data-tarif="{{ \App\Models\Iuran::TARIF }}">
+    <form action="{{ $iuran->exists ? route('iuran.update', $iuran->id) : route('iuran.store') }}" method="POST" enctype="multipart/form-data"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-5" data-form-iuran data-tarif="{{ \App\Models\Iuran::TARIF }}" data-bulan-lama="{{ json_encode($iuran->bulan ?? []) }}" data-jumlah-lama="{{ nominal($iuran->jumlah) }}">
         @csrf
         @if ($iuran->exists)
             @method('PUT')
@@ -100,10 +101,38 @@
             </div>
         </section>
 
+        <section class="flex flex-col gap-4 rounded-2xl border border-admin-border bg-white p-5">
+            @include('pages.admin.partials.photo-picker', [
+                'name' => 'bukti', 'label' => $iuran->bukti ? 'Tambah Foto Bukti' : 'Foto Bukti Pembayaran', 'shape' => 'wide', 'kelas' => '',
+                'hint' => 'Foto bukti transfer atau kwitansi (JPG/PNG/WebP, maks. 5 MB). Wajib setiap ada bulan atau nominal yang bertambah.',
+            ])
+            @error('bukti')
+                <p class="text-sm font-semibold text-danger-600">{{ $message }}</p>
+            @enderror
+            @if ($iuran->bukti)
+                <div>
+                    <h2 class="mb-2 text-sm font-bold">Bukti tersimpan</h2>
+                    <ul class="flex flex-wrap gap-3">
+                        @foreach ($iuran->daftarBukti() as $path => $url)
+                            <li class="flex w-32 flex-col gap-1.5">
+                                <a href="{{ $url }}" target="_blank" rel="noopener" title="Buka bukti {{ $loop->iteration }}"
+                                    class="block overflow-hidden rounded-lg ring-1 ring-admin-border hover:ring-admin">
+                                    <img src="{{ $url }}" alt="Bukti pembayaran {{ $loop->iteration }}" loading="lazy" class="aspect-video w-full object-cover">
+                                </a>
+                                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-danger-600">
+                                    <input type="checkbox" name="hapus_bukti[]" value="{{ $path }}" @checked(in_array($path, (array) old('hapus_bukti', [])))> Hapus foto ini
+                                </label>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </section>
+
         <div class="flex flex-wrap items-center justify-between gap-3">
             @if ($iuran->exists)
                 <button type="submit" form="hapus-iuran" data-konfirmasi-judul="Hapus data iuran {{ $iuran->nama }}?"
-                    data-konfirmasi="Catatan iuran tahun {{ $iuran->tahun }} akan dihapus."
+                    data-konfirmasi="Catatan iuran tahun {{ $iuran->tahun }} beserta foto buktinya akan dihapus."
                     class="rounded-lg px-3 py-2 text-sm font-semibold text-danger-600 hover:bg-danger-50">Hapus data iuran</button>
             @else
                 <span></span>
@@ -129,14 +158,26 @@
             const kotak = [...form.querySelectorAll('input[name="bulan[]"]')];
             const jumlah = form.querySelector('[name=jumlah]');
             const tarif = +form.dataset.tarif;
+            const bukti = form.querySelector('[name=bukti]');
+            const hapusBukti = [...form.querySelectorAll('[name="hapus_bukti[]"]')];
+            const bulanLama = JSON.parse(form.dataset.bulanLama);
+            // Sama dengan aturan server: bulan/nominal bertambah, atau semua bukti lama dihapus.
+            const wajibBukti = () => {
+                const dipilih = kotak.filter((k) => k.checked);
+                bukti.required = dipilih.some((k) => !bulanLama.includes(+k.value))
+                    || +jumlah.value.replace(/\D/g, '') > +form.dataset.jumlahLama
+                    || (dipilih.length > 0 && hapusBukti.length > 0 && hapusBukti.every((h) => h.checked));
+            };
+            hapusBukti.forEach((h) => h.addEventListener('change', wajibBukti));
             let diubahManual = jumlah.value !== '';
-            jumlah.addEventListener('input', () => (diubahManual = true));
+            jumlah.addEventListener('input', () => { diubahManual = true; wajibBukti(); });
             const perbarui = () => {
                 const n = kotak.filter((k) => k.checked).length;
                 form.querySelector('[data-ringkas]').textContent = `${n} bulan`;
                 if (!diubahManual) {
                     jumlah.value = n ? (n * tarif).toLocaleString('id-ID') : '';
                 }
+                wajibBukti();
             };
             kotak.forEach((k) => k.addEventListener('change', () => { diubahManual = false; perbarui(); }));
             form.querySelectorAll('[data-pilih-bulan]').forEach((b) => b.addEventListener('click', () => {

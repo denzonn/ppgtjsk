@@ -22,7 +22,7 @@
             </div>
             <div class="f-label">
                 <span>Isi &amp; Keputusan Rapat <span class="f-wajib">*</span></span>
-                <textarea name="isi" id="isi" rows="6" class="f-input" data-pratinjau="isi">{!! old('isi', $notulen?->isi) !!}</textarea>
+                <textarea name="isi" id="isi" rows="6" class="f-input" data-pratinjau="isi">{{ old('isi', $notulen?->isi) }}</textarea>
             </div>
             @include('pages.admin.partials.file-picker', [
                 'name' => 'file', 'label' => $notulen ? 'Ganti Lampiran (opsional)' : 'Lampiran Berkas', 'required' => !$notulen,

@@ -31,7 +31,7 @@ class KegiatanController extends Controller
 
     public function detail($slug)
     {
-        $kegiatan = Kegiatan::with(['program', 'bidang'])->where('slug', $slug)->firstOrFail();
+        $kegiatan = Kegiatan::with(['program', 'bidang'])->where('slug', $slug)->latest('id')->firstOrFail(); // nama kembar (mis. kegiatan tahunan): yang terbaru
 
         return view('pages.kegiatan_detail', [
             'kegiatan' => $kegiatan,

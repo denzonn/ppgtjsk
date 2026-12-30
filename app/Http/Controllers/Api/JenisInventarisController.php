@@ -17,9 +17,7 @@ class JenisInventarisController extends BaseController
 
     public function store(Request $request)
     {
-        $jenisInventaris = JenisInventaris::create([
-            'nama' => $request->nama,
-        ]);
+        $jenisInventaris = JenisInventaris::create($request->validate(['nama' => 'required|string|max:255']));
 
         return $this->sendResponse($jenisInventaris, 'Successfully create jenis inventaris');
     }
@@ -34,9 +32,7 @@ class JenisInventarisController extends BaseController
     public function update(Request $request, $id)
     {
         $jenisInventaris = JenisInventaris::findOrFail($id);
-        $jenisInventaris->update([
-            'nama' => $request->nama,
-        ]);
+        $jenisInventaris->update($request->validate(['nama' => 'required|string|max:255']));
 
         return $this->sendResponse($jenisInventaris, 'Successfully update jenis inventaris');
     }

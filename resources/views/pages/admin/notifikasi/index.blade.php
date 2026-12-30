@@ -85,13 +85,13 @@
                         <span class="material-symbols-outlined text-[16px]! transition-transform group-open:rotate-90">chevron_right</span>
                         Sudah tahu chat ID-nya? Isi manual (opsional)
                     </summary>
-                    <input type="text" name="tujuan" value="{{ old('tujuan', $form->tujuan ?? '') }}" inputmode="numeric" class="f-input f-mono mt-2"
+                    <input type="text" name="tujuan" value="{{ old('tujuan', $form?->saluran === 'telegram' ? $form->tujuan : '') }}" inputmode="numeric" class="f-input f-mono mt-2"
                         placeholder="123456789" @if ($saluranLama !== 'telegram') disabled @endif data-tujuan-tg>
                 </details>
                 @if ($adaWa)
                     <label class="f-label" data-bantuan="whatsapp" @if ($saluranLama !== 'whatsapp') hidden @endif>
                         <span>Nomor WhatsApp <span class="f-wajib">*</span></span>
-                        <input type="text" name="tujuan" value="{{ old('tujuan', $form->tujuan ?? '') }}" inputmode="numeric" class="f-input f-mono"
+                        <input type="text" name="tujuan" value="{{ old('tujuan', $form?->saluran === 'whatsapp' ? $form->tujuan : '') }}" inputmode="numeric" class="f-input f-mono"
                             placeholder="081234567890" @if ($saluranLama !== 'whatsapp') disabled @endif data-tujuan-wa>
                     </label>
                 @endif
@@ -106,7 +106,7 @@
                         </select>
                     </label>
                     <label class="flex cursor-pointer items-center gap-3 self-end rounded-[10px] border border-admin-border bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-admin-heading">
-                        <input type="checkbox" name="aktif" value="1" @checked(old('aktif', $form->aktif ?? true)) class="peer sr-only">
+                        <input type="checkbox" name="aktif" value="1" @checked(session()->hasOldInput() ? old('aktif') : ($form->aktif ?? true)) class="peer sr-only">
                         <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-ink-500 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
                         Aktif
                     </label>
@@ -147,8 +147,8 @@
                             @if ($p->terhubung())
                                 <p class="text-[12px] text-slate-500">
                                     <span class="font-mono">{{ $p->tujuan }}</span> ·
-                                    @if ($p->terakhir_kirim)
-                                        terakhir {{ $p->terakhir_kirim->locale('id')->isoFormat('D MMM YYYY') }}
+                                    @if ($p->terakhir_status)
+                                        {{ $p->terakhir_kirim ? 'terakhir ' . $p->terakhir_kirim->locale('id')->isoFormat('D MMM YYYY') : 'belum terkirim' }}
                                         <span class="{{ str_starts_with((string) $p->terakhir_status, 'Gagal') ? 'text-danger-600' : '' }}">— {{ $p->terakhir_status }}</span>
                                     @else
                                         belum pernah dikirim

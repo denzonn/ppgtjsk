@@ -17,6 +17,7 @@
              pindah ke @can per view kalau ada tombol yang lolos. --}}
         <style>
             main a[href$="/create"]:not([href*="/admin/periode"]):not([href*="/admin/akun"]),
+            main a[href*="/create?"]:not([href*="/admin/periode"]):not([href*="/admin/akun"]),
             main a[href$="/edit"]:not([href*="/admin/periode"]):not([href*="/admin/akun"]),
             main form[method="POST" i]:not([action*="/admin/periode"]):not([action*="/admin/akun"]) {
                 display: none !important;

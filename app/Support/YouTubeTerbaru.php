@@ -20,6 +20,9 @@ class YouTubeTerbaru
         // @handle atau link channel (dengan/tanpa https://, www., m.) → buka halamannya lalu cari ID channel di HTML-nya.
         $jalur = preg_replace('~^(https?://)?((www|m)\.)?youtube\.com/?~i', '', $masukan);
         $jalur = strtok($jalur, '?#'); // buang ?si=… dsb.
+        if (trim((string) $jalur, '/') === '') {
+            return null; // hanya "youtube.com": halaman depan memuat ID channel acak
+        }
         $url = 'https://www.youtube.com/' . ltrim($jalur, '/');
         try {
             $html = Http::timeout(15)->withHeaders(['Accept-Language' => 'id,en'])->get($url)->body();

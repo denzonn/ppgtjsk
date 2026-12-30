@@ -7,6 +7,7 @@
 @php
     $tahunPeriode = $periode ? $periode->tahun_mulai . ' – ' . $periode->tahun_selesai : '';
     $tgl = fn($d, $f) => \Carbon\Carbon::parse($d)->locale('id')->isoFormat($f);
+    $jam = fn($w) => substr((string) $w, 0, 5); // kolom TIME: "19:00:00" → "19:00"
     $agenda = $kegiatanMingguan->first();
 
     $chip = 'inline-flex self-start items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-[0.3px]';
@@ -80,7 +81,7 @@
                             @else
                                 <span class="text-xs font-semibold {{ $redup }}">Agenda Terdekat</span>
                                 <span class="text-base font-semibold tabular-nums">
-                                    {{ $agenda ? $tgl($agenda->tanggal, 'dddd') . ', ' . $agenda->waktu : '-' }}</span>
+                                    {{ $agenda ? $tgl($agenda->tanggal, 'dddd') . ', ' . $jam($agenda->waktu) : '-' }}</span>
                             @endif
                         </div>
                         <div class="flex flex-col gap-1">
@@ -116,7 +117,7 @@
                                 </div>
                                 <span
                                     class="shrink-0 rounded-full bg-pub-soft px-3 py-1 font-angka text-xs font-medium text-pub-on-soft tabular-nums">
-                                    {{ $agenda->waktu }}</span>
+                                    {{ $jam($agenda->waktu) }}</span>
                             </div>
                         @endif
                     </div>
@@ -128,9 +129,9 @@
         @if ($renungan->isNotEmpty())
             @php
                 $r = $renungan[0];
-                // Link YouTube biasa (watch?v= / youtu.be/) tidak bisa disematkan; ubah ke format embed.
+                // Link YouTube biasa (watch?v= / live/ / shorts/ / youtu.be/) tidak bisa disematkan; ubah ke format embed.
                 $video = preg_replace(
-                    ['~youtube\.com/watch\?v=([\w-]+)\S*~', '~youtu\.be/([\w-]+)\S*~'],
+                    ['~youtube\.com/(?:watch\?(?:\S*&)?v=|live/|shorts/)([\w-]+)\S*~', '~youtu\.be/([\w-]+)\S*~'],
                     'youtube.com/embed/$1',
                     (string) $r->url_youtube,
                 );
@@ -259,7 +260,7 @@
                                         @endif
                                     </div>
                                     <span
-                                        class="shrink-0 rounded-xl bg-[#eeedf5] px-2.5 py-1 font-angka text-xs font-medium tabular-nums">{{ $item->waktu }}</span>
+                                        class="shrink-0 rounded-xl bg-[#eeedf5] px-2.5 py-1 font-angka text-xs font-medium tabular-nums">{{ $jam($item->waktu) }}</span>
                                 </div>
                             @empty
                                 <p class="py-3 text-sm text-pub-muted">Tidak ada kegiatan minggu ini.</p>

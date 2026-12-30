@@ -27,6 +27,23 @@ class Bidang extends Model
         'foto_bidang' => PublicUrl::class,
     ];
 
+    /** Hapus di database berantai (cascade), jadi ditolak selama masih dipakai supaya data & riwayat tidak ikut hilang. */
+    protected static function booted()
+    {
+        static::deleting(function (self $b) {
+            $dipakai = array_keys(array_filter([
+                'pengurus (termasuk riwayat)' => AnggotaBidang::withoutGlobalScope('periode')->where('bidangs_id', $b->id)->exists(),
+                'program kerja' => ProgramKerja::withoutGlobalScope('periode')->where('bidang_id', $b->id)->exists(),
+                'kegiatan' => Kegiatan::withoutGlobalScope('periode')->where('bidang_id', $b->id)->exists(),
+            ]));
+            if ($dipakai) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'hapus' => "Bidang {$b->nama_bidang} tidak bisa dihapus karena masih dipakai: " . implode(', ', $dipakai) . '.',
+                ]);
+            }
+        });
+    }
+
     public function pengurus()
     {
         return $this->hasMany(AnggotaBidang::class, 'bidangs_id');
@@ -53,7 +70,9 @@ class Bidang extends Model
         if (! $bidang) {
             throw \Illuminate\Validation\ValidationException::withMessages(['bidangs_id' => 'Bidang tidak ditemukan di periode ini.']);
         }
-        if ($bidang->sudahPenuh($kecualiPengurusId)) {
+        // Pengurus yang memang sudah di bidang ini tidak menambah isi (mis. batas diturunkan setelah bidang terisi).
+        $sudahDiSini = $kecualiPengurusId && $bidang->pengurus()->aktif()->whereKey($kecualiPengurusId)->exists();
+        if (! $sudahDiSini && $bidang->sudahPenuh($kecualiPengurusId)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'bidangs_id' => "Bidang {$bidang->nama_bidang} sudah penuh ({$bidang->maksimal_orang} orang).",
             ]);

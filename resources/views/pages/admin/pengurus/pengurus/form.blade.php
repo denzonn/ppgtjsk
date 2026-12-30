@@ -155,6 +155,7 @@
             const atur = () => {
                 const v = document.querySelector('[data-posisi]:checked')?.value;
                 if (!v) return; // form ubah: posisi tetap
+                document.querySelector('input[name="foto"]').required = v === 'bidang'; // opsional untuk pengurus kelompok
                 document.querySelectorAll('[data-untuk-posisi]').forEach((el) => {
                     el.hidden = el.dataset.untukPosisi !== v;
                     el.querySelectorAll('select, input').forEach((i) => (i.disabled = el.hidden));

@@ -26,7 +26,7 @@
             </label>
             <div class="f-label">
                 <span>Jawaban <span class="f-wajib">*</span></span>
-                <textarea name="jawaban" id="jawaban" rows="6" class="f-input" data-pratinjau="jawab">{!! old('jawaban', $faq?->jawaban) !!}</textarea>
+                <textarea name="jawaban" id="jawaban" rows="6" class="f-input" data-pratinjau="jawab">{{ old('jawaban', $faq?->jawaban) }}</textarea>
             </div>
             <div class="f-aksi">
                 <a href="{{ route('faq.index') }}" class="btn-batal">Batal</a>

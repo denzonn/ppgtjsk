@@ -10,6 +10,7 @@ use App\Models\Pelatihan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class DataAnggotaController extends Controller
 {
@@ -272,9 +273,24 @@ class DataAnggotaController extends Controller
         return redirect()->route('data-anggota.index');
     }
 
+    /** Ubah Keterangan Domisili beberapa anggota sekaligus. `ids` dipisah koma supaya ratusan pilihan tidak terpotong batas isian PHP. */
+    public function pindahDomisili(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'string', 'regex:/^\d+(,\d+)*$/'],
+            'domisili' => ['required', Rule::in(DataAnggota::DOMISILI)],
+        ], ['ids.*' => 'Pilih minimal satu anggota.']);
+
+        // Lewat model satu per satu supaya tiap perubahan tercatat di Log Aktivitas.
+        $anggota = DataAnggota::where('status_active', 1)->whereIn('id', explode(',', $data['ids']))->get();
+        DB::transaction(fn () => $anggota->each->update(['domisili' => $data['domisili']]));
+
+        return back()->with('success', "Keterangan domisili {$anggota->count()} anggota diubah menjadi {$data['domisili']}.");
+    }
+
     /**
      * Gabungkan anggota yang ternyata orang yang sama. Data yang dipertahankan hanya dilengkapi
-     * (kolom kosong diisi dari data lain), riwayat kaderisasi & akun dipindahkan, lalu data lain dihapus.
+     * (kolom kosong diisi dari data lain), riwayat kaderisasi, akun, kepengurusan & iuran dipindahkan, lalu data lain dihapus.
      */
     public function gabung(Request $request)
     {
@@ -306,6 +322,12 @@ class DataAnggotaController extends Controller
                     }
                 }
                 User::where('data_anggota_id', $a->id)->update(['data_anggota_id' => $utama->id]);
+                // Lewat DB::table: kepengurusan di periode lain juga ikut (model dibatasi periode aktif).
+                DB::table('anggota_bidangs')->where('data_anggota_id', $a->id)->update(['data_anggota_id' => $utama->id]);
+                // Satu anggota satu baris iuran per tahun: tahun yang sudah dimiliki tidak dipindah, tetap tampil di menu Iuran tanpa tautan.
+                DB::table('iurans')->where('data_anggota_id', $a->id)
+                    ->whereNotIn('tahun', DB::table('iurans')->where('data_anggota_id', $utama->id)->whereNotNull('tahun')->pluck('tahun'))
+                    ->update(['data_anggota_id' => $utama->id]);
                 $utama->save();
                 $a->delete();
             }
@@ -334,21 +356,12 @@ class DataAnggotaController extends Controller
 
     public function print()
     {
-        $anggota = DataAnggota::all();
+        // Pendaftar yang belum disetujui tidak ikut dicetak (sama dengan daftar Data Anggota).
+        $anggota = DataAnggota::where('status_active', 1)->get();
 
-        // Ambil data kaderisasi dari masing-masing anggota
-        $kaderisasi = [];
-
-        foreach ($anggota as $item) {
-            $kaderisasi[] = Kaderisasi::where('anggota_id', $item->id)->get();
-        }
-
-        // Ambil nama kaderisasinya
-        foreach ($kaderisasi as $index => $kaderisasiAnggota) {
-            foreach ($kaderisasiAnggota as $kader) {
-                $kader->pelatihan_id = Pelatihan::where('id', $kader->pelatihan_id)->first()->nama_pelatihan;
-            }
-        }
+        // [anggota_id => [nama pelatihan => tahun]]
+        $kaderisasi = Kaderisasi::with('pelatihan')->get()->groupBy('anggota_id')
+            ->map(fn ($k) => $k->pluck('tahun', 'pelatihan.nama_pelatihan'));
 
         return view('pages.admin.anggota.print', [
             'anggota' => $anggota,

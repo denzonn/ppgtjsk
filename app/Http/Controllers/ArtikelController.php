@@ -9,10 +9,10 @@ class ArtikelController extends Controller
 {
     public function index(Request $request)
     {
-        $tag = $request->query('tag');
+        $tag = is_string($request->query('tag')) ? $request->query('tag') : null; // ?tag[]=... diabaikan
 
-        // tags disimpan sebagai teks JSON (["Pelayanan","Pemuda"]); cocokkan elemen persisnya.
-        $artikel = Artikel::when($tag, fn ($q) => $q->where('tags', 'like', '%' . addcslashes(json_encode($tag), '%_\\') . '%'))
+        // tags disimpan sebagai JSON (["Pelayanan","Pemuda"]); cocokkan elemen persisnya.
+        $artikel = Artikel::when($tag, fn ($q) => $q->whereJsonContains('tags', $tag))
             ->orderByDesc('tanggal')->orderByDesc('id')->get();
 
         $allTags = Artikel::pluck('tags')->map(fn ($tags) => json_decode($tags))->flatten()->filter()->unique()->sort()->values();
@@ -27,9 +27,10 @@ class ArtikelController extends Controller
 
     public function detail($slug)
     {
-        $artikel = Artikel::where('slug', $slug)->firstOrFail();
+        $artikel = Artikel::where('slug', $slug)->latest('id')->firstOrFail(); // judul kembar: yang terbaru
 
-        $artikel->increment('view_count');
+        // Lewat query dasar: tanpa event model, supaya kunjungan tidak memenuhi log aktivitas & updated_at tidak berubah.
+        Artikel::whereKey($artikel->id)->toBase()->increment('view_count');
 
         $relatedPosts = Artikel::inRandomOrder()
             ->whereNotIn('id', [$artikel->id])

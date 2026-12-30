@@ -11,7 +11,7 @@
         'keanggotaan' => ['SIDI', 'BAPTIS', 'BAPTIS DEWASA', 'BELUM'],
         'pendidikan' => ['SD / Sederajat', 'SMP / Sederajat', 'SMA / Sederajat', 'D3 (Diploma)', 'S1 (Sarjana)', 'S2 (Magister)', 'S3 (Doktor)'],
         'pekerjaan' => ['Pelajar', 'Mahasiswa', 'PNS', 'Wiraswasta', 'Wirausaha', 'Lainnya'],
-        'domisili' => ['Di Dalam Wilayah Pelayanan', 'Di Luar Wilayah Pelayanan'],
+        'domisili' => \App\Models\DataAnggota::DOMISILI,
         'keterangan_tinggal' => ['Bersama Orang Tua', 'Rumah Keluarga', 'Kos-kosan', 'Asrama'],
         'keterangan_anggota' => ['Aktif', 'Tidak Aktif'],
     ];
@@ -23,11 +23,13 @@
         'status' => 'Status Pernikahan', 'keanggotaan' => 'Keanggotaan', 'pendidikan' => 'Pendidikan Terakhir', 'pekerjaan' => 'Pekerjaan',
         'domisili' => 'Keterangan Domisili', 'keterangan_tinggal' => 'Keterangan Tinggal', 'keterangan_anggota' => 'Status Keanggotaan',
     ];
-    $pilih = function ($kolom, $attr = '') use ($pilihan, $label, $nilai) {
+    $pilih = function ($kolom, $attr = '') use ($pilihan, $label, $nilai, $a) {
         $opsi = $pilihan[$kolom];
         $v = $nilai($kolom);
         if ($v && !in_array($v, $opsi, true)) array_unshift($opsi, $v); // nilai lama yang tidak ada di daftar tetap tampil
         $html = '<label class="f-label"><span>' . e($label[$kolom]) . ' <span class="f-wajib">*</span></span><select name="' . $kolom . '" id="' . $kolom . '" class="f-input" ' . $attr . '>';
+        // Data lama yang kosong (hasil import) tidak boleh diam-diam terisi pilihan pertama saat disimpan.
+        if ($a && blank($v) && $kolom !== 'keterangan_anggota') $html .= '<option value="" selected>— Belum diisi —</option>';
         foreach ($opsi as $o) $html .= '<option value="' . e($o) . '"' . ($v === $o ? ' selected' : '') . '>' . e($o) . '</option>';
         return $html . '</select></label>';
     };
@@ -107,6 +109,9 @@
                     <label class="f-label">
                         <span>Wilayah Kelompok <span class="f-wajib">*</span></span>
                         <select name="wilayah" id="wilayah" class="f-input" data-pratinjau="kelompok">
+                            @if ($a && blank($nilai('wilayah')))
+                                <option value="" selected>— Belum diisi —</option>
+                            @endif
                             @foreach ($kelompokNama as $nama)
                                 <option value="{{ $nama }}" @selected($nilai('wilayah') == $nama)>{{ $nama }}</option>
                             @endforeach
@@ -131,7 +136,7 @@
                             @foreach ($pelatihan as $item)
                                 @php
                                     $punya = $kaderisasi->contains('pelatihan_id', $item->id);
-                                    $centang = $a ? $punya : ($loop->first || in_array($item->id, old('kaderisasi', [])));
+                                    $centang = in_array($item->id, (array) old('kaderisasi', $a ? $kaderisasi->pluck('pelatihan_id')->all() : [$pelatihan->first()->id]));
                                     $tahun = old('tahun.' . $item->id, $punya ? $kaderisasi->where('pelatihan_id', $item->id)->first()->tahun : null);
                                     $tahun = $tahun === '0' ? null : $tahun; // "0" = tahun belum diisi
                                 @endphp

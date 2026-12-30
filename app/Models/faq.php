@@ -16,4 +16,6 @@ class faq extends Model
         'pertanyaan',
         'jawaban',
     ];
+
+    protected $casts = ['jawaban' => \App\Casts\HtmlBersih::class];
 }

@@ -27,7 +27,7 @@ class PengurusController extends Controller
 {
     public function index()
     {
-        $pengurus = AnggotaBidang::aktif()->diBidang()->with(['bidang', 'jabatan', 'sebelumnya', 'anggota'])->get();
+        $pengurus = AnggotaBidang::aktif()->diBidang()->with(['bidang', 'jabatan', 'sebelumnya.jabatan', 'anggota'])->get();
         $riwayat = AnggotaBidang::whereNotNull('selesai')
             ->with(['bidang', 'jabatan', 'kelompok', 'penerus.bidang', 'penerus.jabatan', 'penerus.kelompok'])
             ->orderByDesc('selesai')->orderByDesc('id')->get();
@@ -122,9 +122,7 @@ class PengurusController extends Controller
             }
         }
         if ($request->hasFile('foto')) {
-            if ($pengurus->getRawOriginal('foto')) {
-                Storage::disk('public')->delete(PublicUrl::toPath($pengurus->getRawOriginal('foto')));
-            }
+            $this->hapusFoto($pengurus);
             $ubah['foto'] = $request->file('foto')->store('assets/foto-pengurus', 'public');
         }
         $pengurus->update($ubah);
@@ -140,9 +138,7 @@ class PengurusController extends Controller
             return redirect()->route('pengurus.perubahan', $pengurus->id)->with('warning',
                 "{$pengurus->nama_anggota} sudah lebih dari " . AnggotaBidang::BATAS_UBAH_HARI . ' hari menjabat, jadi tidak dihapus permanen. Pilih PAW (ada pengganti) atau Akhiri masa tugas — riwayatnya tetap tersimpan.');
         }
-        if ($pengurus->getRawOriginal('foto')) {
-            Storage::disk('public')->delete(PublicUrl::toPath($pengurus->getRawOriginal('foto')));
-        }
+        $this->hapusFoto($pengurus);
         $pengurus->delete();
 
         return redirect()->route('pengurus.index')->with('success', "{$pengurus->nama_anggota} dihapus (masih dalam masa koreksi).");
@@ -167,10 +163,12 @@ class PengurusController extends Controller
     {
         $lama = AnggotaBidang::aktif()->findOrFail($id);
         $jenis = $request->input('jenis');
+        // Tanpa tanggal mulai = sejak awal periode (atau sejak datanya dibuat, bila periodenya belum berjalan).
+        $mulai = $lama->mulai ?? now()->setDate($lama->periode?->tahun_mulai ?? now()->year, 1, 1)->min($lama->created_at ?? now());
         $data = $request->validate([
             'jenis' => ['required', Rule::in($lama->diKelompok() ? ['paw', 'akhiri'] : ['paw', 'reshuffle', 'akhiri'])],
             'tanggal' => ['required', 'date', 'before_or_equal:' . now()->addDays(30)->toDateString(),
-                $lama->mulai ? 'after_or_equal:' . $lama->mulai->toDateString() : 'nullable'],
+                'after_or_equal:' . $mulai->toDateString()],
             'alasan' => [$jenis === 'reshuffle' ? 'nullable' : 'required', 'nullable', Rule::in(AnggotaBidang::ALASAN)],
             'catatan' => 'nullable|string|max:500',
             'pengganti_anggota' => [$jenis === 'paw' ? 'required' : 'nullable', 'nullable', 'integer', 'exists:data_anggotas,id',
@@ -227,6 +225,15 @@ class PengurusController extends Controller
         });
 
         return redirect()->route('pengurus.index')->with('success', $pesan);
+    }
+
+    /** Hapus file foto, kecuali masih dipakai baris lain (reshuffle memakai foto yang sama dengan posisi lama). */
+    private function hapusFoto(AnggotaBidang $pengurus): void
+    {
+        $foto = $pengurus->getRawOriginal('foto');
+        if ($foto && ! AnggotaBidang::withoutGlobalScope('periode')->where('foto', $foto)->whereKeyNot($pengurus->id)->exists()) {
+            Storage::disk('public')->delete(PublicUrl::toPath($foto));
+        }
     }
 
     /** Daftar pilihan untuk form tambah/ubah/pergantian. */

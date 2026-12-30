@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\PiutangKeuangan;
 use Illuminate\Http\Request;
 
 class PiutangController extends Controller
 {
+    use SimpanBerkas;
+
     /**
      * Display a listing of the resource.
      *
@@ -43,16 +46,7 @@ class PiutangController extends Controller
         $data = $this->valid($request, true);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str keterangan
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "piutang" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/piutang', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'assets/keuangan/piutang', 'piutang', $data['keterangan']);
         } else {
             $data['photo'] = asset('images/nodata.jpg');
         }
@@ -102,23 +96,16 @@ class PiutangController extends Controller
         $data = $this->valid($request, false);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            // Buatkan str keterangan
-            $str = \Str::slug($data['keterangan']);
-
-            $file_name = "piutang" . $str . "." . $extension;
-
-            $data['photo'] = $images->storeAs('assets/keuangan/piutang', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'assets/keuangan/piutang', 'piutang', $data['keterangan']);
         } else {
             unset($data['photo']);
         }
 
         $item = PiutangKeuangan::findOrFail($id);
 
+        $lama = $item->getRawOriginal('photo');
         $item->update($data);
+        $this->hapusBerkas($item, 'photo', $lama);
 
         return redirect()->route('piutang.index');
     }
@@ -141,8 +128,8 @@ class PiutangController extends Controller
     {
         return $request->validate([
             'keterangan' => 'required|string|max:255',
-            'jumlah' => 'required|integer|min:1',
-            'status' => 'nullable|in:Lunas,Belum Lunas',
+            'jumlah' => 'required|integer|min:1|max:2147483647',
+            'status' => 'sometimes|required|in:Lunas,Belum Lunas',
             'catatan' => 'nullable|string|max:1000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);

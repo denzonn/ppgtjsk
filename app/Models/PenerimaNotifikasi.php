@@ -46,10 +46,27 @@ class PenerimaNotifikasi extends Model
         return $bot && $this->kode ? "https://t.me/{$bot}?start={$this->kode}" : null;
     }
 
-    /** Catat hasil kirim tanpa memicu log aktivitas (bukan perubahan oleh pengurus). */
-    public function catatKirim(string $status): void
+    /**
+     * Tandai "sudah dikirim hari ini" SEBELUM mengirim, dalam satu query: bila scheduler dan cron URL berjalan
+     * bersamaan, hanya satu yang mendapat giliran. False = sudah dikirim / sedang dikirim proses lain.
+     */
+    public function ambilGiliran(string $hariIni): bool
     {
-        static::withoutGlobalScopes()->whereKey($this->id)->update(['terakhir_kirim' => now('Asia/Makassar')->toDateString(), 'terakhir_status' => $status]);
+        return static::withoutGlobalScopes()->whereKey($this->id)
+            ->where(fn ($q) => $q->whereNull('terakhir_kirim')->orWhere('terakhir_kirim', '<>', $hariIni))
+            ->update(['terakhir_kirim' => $hariIni]) > 0;
+    }
+
+    /**
+     * Catat hasil kirim tanpa memicu log aktivitas (bukan perubahan oleh pengurus).
+     * Gagal → tanggal kirim dikembalikan supaya dicoba lagi pada jadwal berikutnya.
+     */
+    public function catatKirim(bool $ok, string $status): void
+    {
+        static::withoutGlobalScopes()->whereKey($this->id)->update([
+            'terakhir_kirim' => $ok ? now('Asia/Makassar')->toDateString() : $this->terakhir_kirim?->toDateString(),
+            'terakhir_status' => mb_substr($status, 0, 250),
+        ]);
     }
 
     /**
@@ -76,7 +93,7 @@ class PenerimaNotifikasi extends Model
             $pesan = $u['message'] ?? null;
             if (! $pesan || ! preg_match('~^/start\s+([a-z0-9]{10})$~', trim($pesan['text'] ?? ''), $m)) continue;
 
-            $p = static::withoutGlobalScopes()->where('kode', $m[1])->first();
+            $p = static::withoutGlobalScopes()->where('saluran', 'telegram')->where('kode', $m[1])->first();
             if (! $p) continue;
 
             // Tanpa log aktivitas: ini penerima yang menyambung sendiri, bukan perubahan pengurus.

@@ -26,6 +26,19 @@ class PublicUrl implements CastsAttributes
         return $value === null || $value === '' ? $value : static::toUrl($value);
     }
 
+    /** Hapus file upload $url dari disk, kecuali masih dipakai baris lain di tabel $model (data lama bisa berbagi file bernama sama). */
+    public static function hapusFile(Model $model, string $kolom, ?string $url): void
+    {
+        $path = static::toPath((string) $url);
+        if ($path === '' || preg_match('~^https?://~i', $path)) {
+            return;
+        }
+        $dipakai = $model->newQueryWithoutScopes()->whereKeyNot($model->getKey())->where($kolom, 'like', '%' . $path)->exists();
+        if (! $dipakai) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
     /** Path relatif / URL lama situs ini -> URL lengkap berbasis APP_URL. URL eksternal dibiarkan. */
     public static function toUrl(string $value): string
     {

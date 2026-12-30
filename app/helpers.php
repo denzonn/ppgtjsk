@@ -7,9 +7,23 @@ if (! function_exists('nominal')) {
      */
     function nominal($nilai): int
     {
+        if (is_float($nilai)) return (int) round($nilai);
         $teks = trim((string) $nilai);
 
         return preg_match('/^-?\d+\.\d{1,2}$/', $teks) ? (int) round((float) $teks) : (int) preg_replace('/(?!^-)\D/', '', $teks);
+    }
+}
+
+if (! function_exists('slug_unik')) {
+    /** Slug untuk alamat halaman publik: tidak pernah kosong dan tidak kembar di tabel $m ("natal", "natal-2", …). */
+    function slug_unik(\Illuminate\Database\Eloquent\Model $m, ?string $teks): string
+    {
+        $dasar = mb_substr(\Illuminate\Support\Str::slug((string) $teks), 0, 240) ?: strtolower(class_basename($m));
+        for ($slug = $dasar, $n = 2; $m->newQueryWithoutScopes()->whereKeyNot($m->getKey())->where('slug', $slug)->exists(); $n++) {
+            $slug = "{$dasar}-{$n}";
+        }
+
+        return $slug;
     }
 }
 

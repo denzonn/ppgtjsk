@@ -69,7 +69,7 @@ class ImportAnggota
 
         // Header 2 baris (sel NAMA digabung ke bawah): sub-judul di baris berikutnya menimpa judul grup.
         $sub = $rows[$h + 1] ?? [];
-        $duaBaris = ! isset($sub[$namaCol]);
+        $duaBaris = ! isset($sub[$namaCol]) && array_filter($sub, fn ($v) => isset(self::KOLOM[$kunci($v)]));
         $label = $rows[$h];
         if ($duaBaris) {
             $label = $sub + $label;
@@ -106,7 +106,7 @@ class ImportAnggota
     /** Nilai mentah satu baris → [data anggota, [[pelatihan, tahun]]], diseragamkan dengan pilihan di form anggota. */
     private static function normal(array $m): array
     {
-        $ya = fn ($v) => $v !== null && ! in_array(mb_strtolower(trim($v)), ['', '-', '0', 'tidak', 'n', 'no', 'x', 'false'], true);
+        $ya = fn ($v) => $v !== null && ! preg_match('/^(|-|0|tidak.*|belum.*|n|no|x|false)$/u', mb_strtolower(trim($v)));
         $kecil = fn ($v) => mb_strtolower(trim((string) $v));
         $d = array_intersect_key($m, array_flip(self::FIELD));
         $d['nama'] = trim(preg_replace('/\s+/u', ' ', $d['nama']));
@@ -117,16 +117,24 @@ class ImportAnggota
         } elseif (isset($d['tanggal_lahir'])) {
             $t = $d['tanggal_lahir'];
             $d['tanggal_lahir'] = match (true) {
-                is_numeric($t) && $t > 1000 => Spreadsheet::tanggal((float) $t),
+                is_numeric($t) && $t > 2100 && $t < 100000 => Spreadsheet::tanggal((float) $t),
                 (bool) preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/', $t, $x) && checkdate($x[2], $x[3], $x[1]) => sprintf('%04d-%02d-%02d', $x[1], $x[2], $x[3]),
                 (bool) preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/', $t, $x) && checkdate($x[2], $x[1], $x[3]) => sprintf('%04d-%02d-%02d', $x[3], $x[2], $x[1]),
                 default => null,
             };
         }
+        // Tahun 2 digit (0085), tanggal mendatang, dsb. lebih baik kosong daripada salah.
+        if (isset($d['tanggal_lahir']) && ($d['tanggal_lahir'] < '1900-01-01' || $d['tanggal_lahir'] >= date('Y-m-d'))) {
+            $d['tanggal_lahir'] = null;
+        }
 
         if (isset($d['jenis_kelamin'])) {
             $jk = $kecil($d['jenis_kelamin']);
-            $d['jenis_kelamin'] = str_starts_with($jk, 'p') ? 'Perempuan' : (str_starts_with($jk, 'l') ? 'Laki-laki' : $d['jenis_kelamin']);
+            $d['jenis_kelamin'] = match (true) {
+                str_starts_with($jk, 'l'), str_starts_with($jk, 'pria') => 'Laki-laki',
+                str_starts_with($jk, 'p'), str_starts_with($jk, 'w') => 'Perempuan',
+                default => $d['jenis_kelamin'],
+            };
         }
 
         if (isset($d['pendidikan'])) {
@@ -189,13 +197,24 @@ class ImportAnggota
             $d['golongan_darah'] = in_array($g, ['A', 'B', 'AB', 'O']) ? $g : 'Tidak Tahu';
         }
         if (isset($d['rhesus'])) {
-            $d['rhesus'] = str_contains($d['rhesus'], '-') || str_contains($kecil($d['rhesus']), 'neg') ? '-' : '+';
+            $r = $kecil($d['rhesus']);
+            $d['rhesus'] = match (true) {
+                str_contains($r, '-') || str_contains($r, 'neg') => '-',
+                str_contains($r, '+') || str_contains($r, 'pos') => '+',
+                default => 'Tidak Tahu',
+            };
         }
         if (isset($d['bersedia'])) {
             $d['bersedia'] = $ya($d['bersedia']) ? 'Ya' : 'Tidak';
         }
         if (isset($d['status'])) {
-            $d['status'] = str_contains($kecil($d['status']), 'belum') ? 'Belum Menikah' : 'Menikah';
+            $d['status'] = preg_match('/belum|tidak|lajang|single|bujang/', $kecil($d['status'])) ? 'Belum Menikah' : 'Menikah';
+        }
+        // "7,37101E+15" (CSV dari Excel): digit aslinya sudah hilang, jangan disimpan sebagai nomor palsu.
+        foreach (['nik', 'no_hp'] as $k) {
+            if (isset($d[$k]) && preg_match('/\dE\+?\d/i', $d[$k])) {
+                unset($d[$k]);
+            }
         }
         if (isset($d['nik'])) {
             $d['nik'] = preg_replace('/\D/', '', $d['nik']) ?: null;
@@ -206,6 +225,13 @@ class ImportAnggota
         }
         if (isset($d['email'])) {
             $d['email'] = filter_var(mb_strtolower($d['email']), FILTER_VALIDATE_EMAIL) ?: null;
+        }
+
+        // Kolom database maksimal 255 huruf (kecuali alamat); satu sel kepanjangan tidak boleh menggagalkan seluruh potongan.
+        foreach ($d as $k => $v) {
+            if ($k !== 'alamat' && is_string($v)) {
+                $d[$k] = mb_substr($v, 0, 255);
+            }
         }
 
         // Pelatihan: kolom centang dan/atau kolom tahun. Tahun 0 = tahun tidak diketahui.
@@ -221,7 +247,8 @@ class ImportAnggota
     }
 
     /**
-     * Cocokkan dengan anggota yang sudah ada. Sama = NIK sama, atau nama sama dan tanggal lahir sama/salah satunya kosong.
+     * Cocokkan dengan anggota yang sudah ada. Sama = NIK sama, atau nama sama dan tanggal lahir sama/salah satunya kosong
+     * (kecuali NIK keduanya terisi dan berbeda: itu orang lain).
      * Hasil: [id anggota lama | null, ...] sejajar dengan $baris; baris yang ganda di dalam file bernilai false.
      */
     /**
@@ -264,7 +291,8 @@ class ImportAnggota
             }
             $dilihat[$kunciFile] = true;
 
-            $calon = ($nama[$n] ?? collect())->filter(fn ($a) => ! $tgl || ! $a->tanggal_lahir || substr($a->tanggal_lahir, 0, 10) === $tgl);
+            $calon = ($nama[$n] ?? collect())->filter(fn ($a) => (! $tgl || ! $a->tanggal_lahir || substr($a->tanggal_lahir, 0, 10) === $tgl)
+                && (! isset($d['nik']) || ! $a->nik || (string) $a->nik === (string) $d['nik']));
             $hasil[] = (isset($d['nik']) ? $nik[$d['nik']] ?? null : null) ?? ($calon->count() === 1 ? $calon->first()->id : null);
         }
 
@@ -300,6 +328,10 @@ class ImportAnggota
                     ->map(fn ($p) => ['anggota_id' => $a->id, 'pelatihan_id' => $idPelatihan[$p[0]], 'tahun' => $p[1], 'created_at' => now(), 'updated_at' => now()]);
                 if ($tambah->isNotEmpty()) {
                     Kaderisasi::insert($tambah->values()->all());
+                }
+                // Sudah ikut pelatihan → "Belum Pernah Ikut" dihapus (bila tertinggal, form ubah akan menghapus pelatihannya).
+                if ($pelatihan && isset($idPelatihan['Belum Pernah Ikut'])) {
+                    Kaderisasi::where('anggota_id', $a->id)->where('pelatihan_id', $idPelatihan['Belum Pernah Ikut'])->delete();
                 }
             }
 

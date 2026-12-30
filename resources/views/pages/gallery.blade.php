@@ -76,6 +76,6 @@
 @push('addon-script')
     <script src="{{ asset('lightbox/dist/js/lightbox.min.js') }}"></script>
     <script>
-        lightbox.option({ maxWidth: 1000, maxHeight: 700 });
+        lightbox.option({ maxWidth: 1000, maxHeight: 700, sanitizeTitle: true });
     </script>
 @endpush

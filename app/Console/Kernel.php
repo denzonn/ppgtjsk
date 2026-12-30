@@ -16,7 +16,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         // Pengingat ulang tahun anggota ke Telegram/WhatsApp (menu Sistem > Notifikasi).
-        $schedule->command('notifikasi:ulang-tahun')->dailyAt('07:00')->timezone('Asia/Makassar')->withoutOverlapping();
+        // Jam 08.00 & 09.00 hanya mencoba lagi yang gagal terkirim; yang sudah terkirim hari ini dilewati.
+        $schedule->command('notifikasi:ulang-tahun')->cron('0 7-9 * * *')->timezone('Asia/Makassar')->withoutOverlapping();
         // Video renungan otomatis dari channel YouTube (admin > Beranda > Renungan).
         $schedule->command('renungan:youtube')->hourly()->withoutOverlapping();
     }

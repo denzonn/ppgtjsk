@@ -30,6 +30,8 @@ class LogAktivitasTest extends TestCase
         $this->p2 = Periode::firstOrCreate(['tahun_mulai' => 2026, 'tahun_selesai' => 2028]);
         $this->akun1 = User::factory()->admin($this->p1)->create();
         $this->akun2 = User::factory()->admin($this->p2)->create();
+        $this->siapkanPeriode($this->p1);
+        $this->siapkanPeriode($this->p2);
     }
 
     protected function tearDown(): void
@@ -51,7 +53,7 @@ class LogAktivitasTest extends TestCase
         ActivityLog::query()->delete();
 
         $this->actingAs($this->akun1)->put(route('inventaris.update', $b->id), [
-            'nama' => 'Kursi', 'kode' => 'K1', 'jumlah' => 2, 'keterangan' => 'Baik',
+            'nama' => 'Kursi', 'jenis_id' => $b->jenis_id, 'kode' => 'K1', 'jumlah' => 2, 'keterangan' => 'Baik',
         ]);
 
         $log = ActivityLog::where('aksi', 'ubah')->firstOrFail();
@@ -79,7 +81,7 @@ class LogAktivitasTest extends TestCase
         $mentah = Inventaris::find($b->id)->getRawOriginal('photo'); // nilai di DB, bukan hasil cast
 
         $this->actingAs($this->akun1)->put(route('inventaris.update', $b->id), [
-            'nama' => 'Kursi', 'kode' => 'K1', 'jumlah' => 3, 'keterangan' => 'Baik',
+            'nama' => 'Kursi', 'jenis_id' => $b->jenis_id, 'kode' => 'K1', 'jumlah' => 3, 'keterangan' => 'Baik',
             'photo' => UploadedFile::fake()->image('baru.jpg'),
         ]);
 

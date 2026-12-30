@@ -60,7 +60,7 @@
                 </label>
 
                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-admin-border p-3">
-                    <input type="checkbox" name="tersedia" value="1" @checked(old('tersedia', $data?->tersedia ?? true)) class="size-4 accent-[var(--color-ink-500)]">
+                    <input type="checkbox" name="tersedia" value="1" @checked(session()->hasOldInput() ? old('tersedia') : ($data?->tersedia ?? true)) class="size-4 accent-[var(--color-ink-500)]">
                     <span class="text-sm">
                         <span class="font-semibold text-admin-heading">Sedang tersedia</span>
                         <span class="block text-xs text-slate-500">Matikan bila sementara tidak bisa dipesan, layanan tetap tampil dengan tanda "Sedang tidak tersedia".</span>

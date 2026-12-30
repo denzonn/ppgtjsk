@@ -18,7 +18,7 @@ class DocumentController extends Controller
 
     public function search(Request $request)
     {
-        $searchQuery = $request->input('search');
+        $searchQuery = is_string($q = $request->query('search')) ? $q : '';
 
         $documents = Dokument::where('judul', 'LIKE', '%' . $searchQuery . '%')->get();
 

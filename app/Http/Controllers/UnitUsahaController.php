@@ -9,7 +9,8 @@ class UnitUsahaController extends Controller
 {
     public function index(Request $request)
     {
-        $jenis = array_key_exists((string) $request->query('jenis'), UnitUsaha::JENIS) ? $request->query('jenis') : null;
+        $jenis = $request->query('jenis');
+        $jenis = is_string($jenis) && isset(UnitUsaha::JENIS[$jenis]) ? $jenis : null;
         $semua = UnitUsaha::orderByDesc('tersedia')->orderBy('nama')->get();
 
         return view('pages.unit_usaha', [

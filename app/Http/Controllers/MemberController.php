@@ -13,8 +13,8 @@ class MemberController extends Controller
         // Rekap per tahun (bawaan: tahun berjalan), bukan campuran semua tahun.
         $daftarTahun = Iuran::whereNotNull('tahun')->distinct()->pluck('tahun')->push(now()->year)->unique()->sortDesc()->values();
         $tahun = (int) $request->query('tahun', now()->year);
-        $kelompok = $request->query('kelompok');
-        $cari = trim((string) $request->query('cari'));
+        // ?kelompok[]=x / ?cari[]=x (array) diabaikan, bukan galat 500.
+        [$kelompok, $cari] = array_map(fn ($k) => is_string($v = $request->query($k)) ? trim($v) : '', ['kelompok', 'cari']);
 
         // Kelompok diambil dari data anggota saat ini (anggota bisa pindah kelompok);
         // iuran lama yang belum tertaut ke anggota memakai kelompok yang tercatat di iurannya.
@@ -24,7 +24,7 @@ class MemberController extends Controller
         $iuran = (clone $dasar)->select('iurans.*')->selectRaw("$kelompokKini as kelompok")
             ->when($kelompok, fn ($q) => $q->whereRaw("$kelompokKini = ?", [$kelompok]))
             ->when($cari !== '', fn ($q) => $q->where('iurans.nama', 'like', '%' . addcslashes($cari, '%_\\') . '%'))
-            ->orderBy('iurans.nama')
+            ->orderBy('iurans.nama')->orderBy('iurans.id')
             ->paginate(25)->withQueryString();
 
         return view('pages.member', [

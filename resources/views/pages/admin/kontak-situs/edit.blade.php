@@ -5,7 +5,7 @@
 @php
     $p = fn ($x) => $x ? $x->tahun_mulai . '–' . $x->tahun_selesai : '-';
     $kontak = old('kontak', $data->kontak ?? []);
-    $baris = max(4, count($kontak) + 1);
+    $baris = min(6, max(4, count($kontak) + 1)); // maksimal 6 kontak (validasi controller)
 @endphp
 
 @section('content')

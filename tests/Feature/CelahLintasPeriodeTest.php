@@ -40,6 +40,12 @@ class CelahLintasPeriodeTest extends TestCase
         parent::tearDown();
     }
 
+    /** Lengkapi persiapan periode akun supaya request sampai ke controller, bukan dialihkan PersiapanPeriode. */
+    private function siap(): void
+    {
+        $this->siapkanPeriode($this->p2);
+    }
+
     private function api()
     {
         $this->artisan('passport:keys');
@@ -56,6 +62,7 @@ class CelahLintasPeriodeTest extends TestCase
 
     public function test_periode_id_dari_request_diabaikan_saat_tambah_dan_ubah()
     {
+        $this->siap();
         $this->actingAs($this->akun)->post(route('jabatan.store'), ['nama_jabatan' => 'Siluman', 'periode_id' => $this->p1->id]);
         $this->assertDatabaseHas('jabatan_bidangs', ['nama_jabatan' => 'Siluman', 'periode_id' => $this->p2->id]);
 
@@ -66,6 +73,7 @@ class CelahLintasPeriodeTest extends TestCase
 
     public function test_api_periode_id_diabaikan()
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
         $this->api();
         $this->post('/api/bidang', [
             'nama_bidang' => 'Api', 'periode_id' => $this->p1->id,
@@ -83,6 +91,7 @@ class CelahLintasPeriodeTest extends TestCase
 
     public function test_program_kerja_bidang_periode_lain_ditolak()
     {
+        $this->siap();
         $lain = Bidang::withoutGlobalScope('periode')->create(['nama_bidang' => 'Lain', 'foto_bidang' => 'a.jpg', 'periode_id' => $this->p1->id]);
         $d = ['name' => 'X', 'description' => 'y', 'bidang_id' => $lain->id];
         $this->actingAs($this->akun)->post(route('program-kerja.store'), $d)->assertSessionHasErrors('bidang_id');
@@ -98,9 +107,11 @@ class CelahLintasPeriodeTest extends TestCase
 
     public function test_pengurus_jabatan_periode_lain_ditolak()
     {
+        $this->siap();
+        $anggota = $this->anggota('ani@x.com');
         $j = JabatanBidang::withoutGlobalScope('periode')->create(['nama_jabatan' => 'Lain', 'periode_id' => $this->p1->id]);
         $b = $this->bidangSendiri();
-        $d = fn () => ['nama_anggota' => 'Ani', 'jabatans_id' => $j->id, 'bidangs_id' => $b->id,
+        $d = fn () => ['posisi' => 'bidang', 'data_anggota_id' => $anggota->id, 'nama_anggota' => 'Ani', 'jabatans_id' => $j->id, 'bidangs_id' => $b->id,
             'foto' => UploadedFile::fake()->image('a.jpg')];
         $this->actingAs($this->akun)->post(route('pengurus.store'), $d())->assertSessionHasErrors('jabatans_id');
 
@@ -110,6 +121,7 @@ class CelahLintasPeriodeTest extends TestCase
 
     public function test_gallery_kegiatan_periode_lain_ditolak()
     {
+        $this->siap();
         $b = Bidang::withoutGlobalScope('periode')->create(['nama_bidang' => 'Lain', 'foto_bidang' => 'a.jpg', 'periode_id' => $this->p1->id]);
         $pk = ProgramKerja::withoutGlobalScope('periode')->forceCreate(['name' => 'P', 'description' => 'y', 'bidang_id' => $b->id, 'periode_id' => $this->p1->id]);
         $k = Kegiatan::withoutGlobalScope('periode')->forceCreate(['name' => 'Lain', 'slug' => 'lain', 'program_id' => $pk->id, 'bidang_id' => $b->id, 'checked' => 0, 'periode_id' => $this->p1->id, 'description' => 'x', 'photo' => 'a.jpg']);

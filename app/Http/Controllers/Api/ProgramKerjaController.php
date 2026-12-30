@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Models\Periode;
 use App\Models\ProgramKerja;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProgramKerjaController extends BaseController
 {
@@ -25,13 +27,7 @@ class ProgramKerjaController extends BaseController
 
     public function store(Request $request)
     {
-        Bidang::pastikanAda($request->bidang_id, 'bidang_id', 'Bidang tidak ditemukan di periode ini.');
-
-        $program = ProgramKerja::create([
-            'name' => $request->name,
-            'bidang_id' => $request->bidang_id,
-            'description' => $request->description,
-        ]);
+        $program = ProgramKerja::create($this->valid($request) + ['description' => '']);
 
         return $this->sendResponse($program, 'Successfully create program kerja');
     }
@@ -53,15 +49,9 @@ class ProgramKerjaController extends BaseController
 
     public function update(Request $request, $id)
     {
-        Bidang::pastikanAda($request->bidang_id, 'bidang_id', 'Bidang tidak ditemukan di periode ini.');
-
         $program = ProgramKerja::findOrFail($id);
-        
-        $program->update([
-            'name' => $request->name,
-            'bidang_id' => $request->bidang_id,
-            'description' => $request->description,
-        ]);
+
+        $program->update($this->valid($request));
 
         return $this->sendResponse($program, 'Successfully update program kerja');
     }
@@ -73,5 +63,22 @@ class ProgramKerjaController extends BaseController
         $program->delete();
 
         return $this->sendResponse($program, 'Successfully delete program kerja');
+    }
+
+    /** Aturan isian (sama dengan form admin); tahun boleh tidak dikirim (klien lama) → tahun berjalan / tidak berubah. */
+    private function valid(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'bidang_id' => 'required|integer',
+            'description' => 'nullable|string|max:2000',
+            'tahun' => ['sometimes', 'required', 'integer', Rule::in(Periode::aktif()?->daftarTahun() ?? [now()->year])],
+        ], ['tahun.in' => 'Tahun harus di dalam masa periode.']);
+        Bidang::pastikanAda($data['bidang_id'], 'bidang_id', 'Bidang tidak ditemukan di periode ini.');
+        if (array_key_exists('description', $data)) {
+            $data['description'] ??= ''; // kolom NOT NULL
+        }
+
+        return $data;
     }
 }

@@ -215,14 +215,14 @@
         });
 
         // Validasi saat mengirimkan formulir
-        document.querySelector('form').addEventListener('submit', (e) => {
+        document.getElementById('formDocument').addEventListener('submit', (e) => {
             if (!validateCheckboxes()) {
                 e.preventDefault(); // Menghentikan pengiriman formulir jika validasi gagal
             }
         });
     </script>
     <script>
-        $('form').submit(function(e) {
+        $('#formDocument').submit(function(e) {
             e.preventDefault();
             if (e.isDefaultPrevented() && !validateCheckboxes()) {
                 return notif('peringatan', 'Pilih minimal satu riwayat kaderisasi.', 'Kaderisasi belum dipilih');

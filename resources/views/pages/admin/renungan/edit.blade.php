@@ -8,7 +8,7 @@
             <form action="{{ route('renungan-harian.update', $renungan->id) }}" method="POST" class="f-kartu lg:col-span-7">
                 @csrf
                 @method('PUT')
-                @php $otomatis = (bool) old('youtube_otomatis', $renungan->youtube_otomatis); @endphp
+                @php $otomatis = (bool) (session()->hasOldInput() ? old('youtube_otomatis') : $renungan->youtube_otomatis); @endphp
                 {{-- Isian manual: disembunyikan saat mode otomatis (semuanya diambil dari video) --}}
                 <div class="flex flex-col gap-5" data-yt-manual @if ($otomatis) hidden @endif>
                     <label class="f-label">
@@ -21,7 +21,7 @@
                     </label>
                     <div class="f-label">
                         <span>Isi Renungan</span>
-                        <textarea name="isi" id="isi" rows="6" class="f-input" data-pratinjau="isi">{!! old('isi', $renungan->isi) !!}</textarea>
+                        <textarea name="isi" id="isi" rows="6" class="f-input" data-pratinjau="isi">{{ old('isi', $renungan->isi) }}</textarea>
                     </div>
                 </div>
                 {{-- Mode otomatis: video, judul, ayat & isi diambil dari video terbaru channel (feed RSS YouTube) --}}

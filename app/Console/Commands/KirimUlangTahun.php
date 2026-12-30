@@ -32,9 +32,12 @@ class KirimUlangTahun extends Command
             if (! $ultah) {
                 continue; // tidak ada yang berulang tahun → tidak perlu mengganggu
             }
+            if (! $this->option('paksa') && ! $p->ambilGiliran($hariIni->toDateString())) {
+                continue; // sedang/sudah dikirim proses lain
+            }
 
             [$ok, $ket] = Notifikasi::kirim($p->saluran, $p->tujuan, UlangTahun::pesan($ultah, $tanggal, $p->hari, $p->saluran === 'telegram'));
-            $p->catatKirim(($ok ? '' : 'Gagal: ') . $ket . ' (' . count($ultah) . ' anggota)');
+            $p->catatKirim($ok, ($ok ? '' : 'Gagal: ') . $ket . ' (' . count($ultah) . ' anggota)');
             $this->line(($ok ? '✓ ' : '✗ ') . "{$p->nama} ({$p->saluran}): {$ket}");
         }
 

@@ -35,14 +35,14 @@ class AkunPeriodeTest extends TestCase
     private function data($periode, $email)
     {
         return ['data_anggota_id' => $this->anggota($email)->id, 'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123', 'periode_id' => $periode->id];
+            'password_confirmation' => 'rahasia123', 'periode_id' => $periode->id, 'akses' => ['artikel']];
     }
 
     public function test_akun_diambil_dari_data_anggota()
     {
         $anggota = $this->anggota('budi@x.com');
         $this->actingAs($this->a1)->post(route('akun.store'), ['data_anggota_id' => $anggota->id,
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'periode_id' => $this->p1->id])
+            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'periode_id' => $this->p1->id, 'akses' => ['artikel']])
             ->assertSessionHasNoErrors();
 
         $akun = User::where('email', 'budi@x.com')->first();
@@ -56,7 +56,7 @@ class AkunPeriodeTest extends TestCase
         $sudah = $this->anggota($this->a1->email);
         foreach ([$belum, $sudah] as $a) {
             $this->actingAs($this->a1)->post(route('akun.store'), ['data_anggota_id' => $a->id,
-                'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'periode_id' => $this->p1->id])
+                'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'periode_id' => $this->p1->id, 'akses' => ['artikel']])
                 ->assertSessionHasErrors('data_anggota_id');
         }
         $this->assertFalse(User::where('email', 'belum@x.com')->exists());

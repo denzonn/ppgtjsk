@@ -96,7 +96,7 @@ class PeriodeController extends Controller
         $query = $diPeriode($model)->with(array_fill_keys($relasi, $tanpaScope))->latest('id');
         // Pengurus dikelompokkan per bidang di view, jadi diambil semua (satu periode hanya puluhan orang).
         if ($aktif === 'bidang') {
-            $query->withCount(['pengurus' => $tanpaScope]);
+            $query->withCount(['pengurus' => fn ($q) => $tanpaScope($q)->aktif()]); // riwayat PAW/reshuffle tidak memakan kuota
         }
         $baris = $aktif === 'pengurus' ? $query->get() : $query->paginate(24)->withQueryString();
         $jumlah = array_map(fn ($t) => $diPeriode($t[1])->count(), $semua);

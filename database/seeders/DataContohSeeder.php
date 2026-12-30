@@ -161,7 +161,7 @@ class DataContohSeeder extends Seeder
             $n = 0;
             foreach ($bidang as $b) {
                 foreach (collect($contoh)->first(fn ($v, $k) => str_contains($b->nama_bidang, $k)) ?? [] as [$nama, $desk]) {
-                    ProgramKerja::create(['name' => $nama, 'description' => $desk, 'bidang_id' => $b->id, 'periode_id' => $pid]);
+                    ProgramKerja::create(['name' => $nama, 'description' => $desk, 'bidang_id' => $b->id, 'periode_id' => $pid, 'tahun' => Periode::find($pid)->tahunBawaan()]);
                     $n++;
                 }
             }
@@ -204,7 +204,7 @@ class DataContohSeeder extends Seeder
                     break;
                 }
                 $k = Kegiatan::create([
-                    'name' => $n, 'slug' => Str::slug($n).'-'.$pid, 'program_id' => $p->id, 'bidang_id' => $p->bidang_id, 'periode_id' => $pid,
+                    'name' => $n, 'slug' => Str::slug($n).'-'.$pid, 'program_id' => $p->id, 'bidang_id' => $p->bidang_id, 'periode_id' => $pid, 'tahun' => $p->tahun,
                     'description' => "<p>$n dilaksanakan sebagai bagian dari program {$p->name}. Kegiatan diikuti puluhan anggota PPGT dan berjalan dengan baik.</p>",
                     'photo' => $this->foto("kegiatan-$i"), 'link_drive' => json_encode(['https://drive.google.com/drive/folders/contoh']), 'checked' => $i < 4,
                 ]);

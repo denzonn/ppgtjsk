@@ -17,23 +17,14 @@ class BidangController extends BaseController
 
     public function store(Request $request)
     {
-        $this->validate($request, [
+        $data = $request->validate([
+            'nama_bidang' => 'required|string|max:255',
             'foto_bidang' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:5120',
             'maksimal_orang' => 'nullable|integer|min:1',
         ]);
 
-        $data = $request->all();
-
         if ($request->hasFile('foto_bidang')) {
-            $images = $request->file('foto_bidang');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $random = mt_rand(100, 999);
-
-            $file_name = "foto_bidang" . $random . "." . $extension;
-
-            $data['foto_bidang'] = $images->storeAs('assets/foto_bidang', $file_name, 'public');
+            $data['foto_bidang'] = $this->simpanFile($request, 'foto_bidang', 'assets/foto_bidang', 'foto_bidang');
         }
 
         $data = Bidang::create($data);
@@ -51,30 +42,21 @@ class BidangController extends BaseController
     public function update(Request $request, $id)
     {
         //Validasi 
-        $this->validate($request, [
-            'foto_bidang' => 'image|mimes:jpeg,png,jpg,gif,svg|max:5120',
+        $data = $request->validate([
+            'nama_bidang' => 'sometimes|required|string|max:255',
+            'foto_bidang' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:5120',
             'maksimal_orang' => 'nullable|integer|min:1',
         ]);
 
-        $data = $request->all();
+        $bidang = Bidang::findOrFail($id); // sebelum file disimpan
 
         if ($request->hasFile('foto_bidang')) {
-            $images = $request->file('foto_bidang');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $random = mt_rand(100, 999);
-
-            $file_name = "foto_bidang" . $random . "." . $extension;  // Use $random for the file name.
-
-            $data['foto_bidang'] = $images->storeAs('assets/foto_bidang', $file_name, 'public');
+            $data['foto_bidang'] = $this->simpanFile($request, 'foto_bidang', 'assets/foto_bidang', 'foto_bidang');
         } else {
             unset($data['foto_bidang']);
         }
 
-        $bidang = Bidang::findOrFail($id);
-
-        $bidang->update($data);
+        $this->perbarui($bidang, $data, 'foto_bidang');
 
         return $this->sendResponse($bidang, 'Successfully update bidang');
     }
@@ -86,6 +68,7 @@ class BidangController extends BaseController
 
         // Hapus data
         $bidang->delete();
+        $this->hapusFile($bidang, 'foto_bidang', $bidang->getRawOriginal('foto_bidang'));
 
         return $this->sendResponse($bidang, 'Successfully delete bidang');
     }

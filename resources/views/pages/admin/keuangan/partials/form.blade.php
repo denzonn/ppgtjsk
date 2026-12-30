@@ -75,7 +75,7 @@
             </div>
             <div class="f-label">
                 <span>Catatan (opsional)</span>
-                <textarea name="catatan" id="catatan" rows="3" class="f-input" data-pratinjau="cat">{!! old('catatan', $data?->catatan) !!}</textarea>
+                <textarea name="catatan" id="catatan" rows="3" class="f-input" data-pratinjau="cat">{{ old('catatan', $data?->catatan) }}</textarea>
             </div>
             @include('pages.admin.partials.photo-picker', [
                 'name' => 'photo', 'label' => $data ? 'Ganti Foto Slip (opsional)' : 'Bukti / Foto Slip', 'shape' => 'wide', 'kelas' => '', 'current' => $foto,
@@ -89,7 +89,7 @@
 
         <aside class="flex flex-col gap-4 lg:col-span-5">
             <div class="flex flex-col gap-2 rounded-2xl {{ $k['bg'] }} p-6 text-white">
-                <span class="text-xs font-medium uppercase tracking-wider opacity-90">{{ $jenis === 'piutang' ? 'Total Piutang Belum Lunas' : 'Total ' . $cfg['judul'] . ' Periode Ini' }}</span>
+                <span class="text-xs font-medium uppercase tracking-wider opacity-90">{{ $jenis === 'piutang' ? 'Total Piutang Belum Lunas' : 'Total ' . $cfg['judul'] }}</span>
                 <p class="text-2xl font-bold tabular-nums">{{ rupiah($total) }}</p>
                 <p class="text-[13px] opacity-90">Angka ini sudah termasuk semua catatan yang tersimpan, belum termasuk isian di form.</p>
             </div>

@@ -16,7 +16,7 @@
             </label>
             <div class="f-label">
                 <span>Isi Artikel <span class="f-wajib">*</span></span>
-                <textarea name="isi" id="isi" rows="14" class="f-input" data-pratinjau="isi">{!! old('isi', $data?->isi) !!}</textarea>
+                <textarea name="isi" id="isi" rows="14" class="f-input" data-pratinjau="isi">{{ old('isi', $data?->isi) }}</textarea>
             </div>
         </section>
 
@@ -94,6 +94,7 @@
                 notif('peringatan', 'Tambahkan minimal satu tag untuk artikel ini.', 'Tag masih kosong');
             }
         });
-        @json($tagsArray ?? []).forEach(addTag);
+        @php $tagAwal = old('tags') !== null ? array_values(array_filter(explode(',', old('tags')))) : ($tagsArray ?? []); @endphp
+        @json($tagAwal).forEach(addTag);
     </script>
 @endpush

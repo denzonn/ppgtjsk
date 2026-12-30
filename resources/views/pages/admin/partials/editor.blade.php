@@ -11,13 +11,14 @@
                     const xhr = (this.xhr = new XMLHttpRequest());
                     xhr.open('POST', '{{ route('ckeditor.upload') }}', true);
                     xhr.setRequestHeader('x-csrf-token', '{{ csrf_token() }}');
+                    xhr.setRequestHeader('Accept', 'application/json');
                     xhr.responseType = 'json';
                     const gagal = `Gagal mengunggah ${file.name}.`;
                     xhr.addEventListener('error', () => reject(gagal));
                     xhr.addEventListener('abort', () => reject());
                     xhr.addEventListener('load', () => {
                         const res = xhr.response;
-                        if (!res || res.error) return reject(res?.error?.message ?? gagal);
+                        if (!res?.url) return reject(res?.message ?? gagal);
                         resolve({ default: res.url });
                     });
                     xhr.upload?.addEventListener('progress', (e) => {

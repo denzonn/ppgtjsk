@@ -26,16 +26,11 @@ class InventarisController extends BaseController
     public function store(Request $request)
     {
         $data = $this->valid($request, true);
+        $data['kode'] ??= ''; // kolom NOT NULL
 
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "inventaris-" . $data['nama'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'photo', 'inventaris-' . $data['nama']);
         }
 
         $data = Inventaris::create($data);
@@ -47,7 +42,7 @@ class InventarisController extends BaseController
     {
         $inventaris = Inventaris::findOrFail($id);
 
-        $jenisInventaris = JenisInventaris::all()->except($inventaris->jenis_inventaris_id);
+        $jenisInventaris = JenisInventaris::all()->except($inventaris->jenis_id);
 
         $keterangan = [
             'Baik' => 'Baik',
@@ -70,22 +65,19 @@ class InventarisController extends BaseController
     public function update(Request $request, $id)
     {
         $data = $this->valid($request, false);
+        if (array_key_exists('kode', $data)) {
+            $data['kode'] ??= ''; // kolom NOT NULL
+        }
+
+        $inventaris = Inventaris::findOrFail($id); // sebelum file disimpan
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "inventaris-" . $data['nama'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'photo', 'inventaris-' . $data['nama']);
         } else {
             unset($data['photo']);
         }
 
-        $inventaris = Inventaris::findOrFail($id);
-
-        $inventaris->update($data);
+        $this->perbarui($inventaris, $data, 'photo');
 
         return $this->sendResponse($inventaris, 'Success update invetaris');
     }
@@ -94,6 +86,7 @@ class InventarisController extends BaseController
     {
         $inventaris = Inventaris::findOrFail($id);
         $inventaris->delete();
+        $this->hapusFile($inventaris, 'photo', $inventaris->getRawOriginal('photo'));
 
         return $this->sendResponse($inventaris, 'Success delete invetaris');
     }
@@ -105,7 +98,7 @@ class InventarisController extends BaseController
             'nama' => 'required|string|max:255',
             'kode' => 'nullable|string|max:50',
             'jenis_id' => 'required|integer|exists:jenis_inventaris,id',
-            'jumlah' => 'required|integer|min:0',
+            'jumlah' => 'required|integer|min:0|max:2147483647',
             'keterangan' => 'required|in:Baik,Rusak,Hilang',
             'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);

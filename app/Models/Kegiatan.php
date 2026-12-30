@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BerPeriode;
 
+use App\Casts\HtmlBersih;
 use App\Casts\PublicUrl;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,8 +29,29 @@ class Kegiatan extends Model
         'tahun',
     ];
 
+    /** Kolom wajib tanpa nilai bawaan di database. */
+    protected $attributes = ['checked' => false];
+
+    /** Foto galeri yang barisnya ikut terhapus (cascade) saat kegiatan ini dihapus. */
+    private array $fotoGaleri = [];
+
     protected static function booted(): void
     {
+        static::saving(function (self $k) {
+            if ($k->isDirty('slug')) {
+                $k->slug = slug_unik($k, $k->slug);
+            }
+        });
+        // Baris galeri dihapus database (cascade), jadi filenya dibersihkan di sini.
+        static::deleting(function (self $k) {
+            $k->fotoGaleri = $k->galeri()->withoutGlobalScopes()->toBase()->pluck('photo')->all();
+        });
+        static::deleted(function (self $k) {
+            PublicUrl::hapusFile($k, 'photo', $k->getRawOriginal('photo'));
+            foreach ($k->fotoGaleri as $foto) {
+                PublicUrl::hapusFile(new GalleryKegiatan, 'photo', $foto);
+            }
+        });
         // Tahun kegiatan = tahun program kerjanya.
         static::saving(function (self $k) {
             if ($k->program_id && ($k->isDirty('program_id') || ! $k->tahun)) {
@@ -46,6 +68,7 @@ class Kegiatan extends Model
     /** URL lengkap berbasis APP_URL saat dibaca; database tetap menyimpan path relatif. */
     protected $casts = [
         'photo' => PublicUrl::class,
+        'description' => HtmlBersih::class,
     ];
 
     public function bidang()

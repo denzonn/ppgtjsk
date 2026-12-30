@@ -21,13 +21,7 @@ class DokumentController extends BaseController
 
 
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "dokumen-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanFile($request, 'file', 'file', 'dokumen-' . $data['judul']);
         }
 
         $data = Dokument::create($data);
@@ -46,21 +40,15 @@ class DokumentController extends BaseController
     {
         $data = $this->valid($request, false);
 
+        $document = Dokument::findOrFail($id); // sebelum file disimpan
+
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "dokumen-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanFile($request, 'file', 'file', 'dokumen-' . $data['judul']);
         } else {
             unset($data['file']);
         }
 
-        $document = Dokument::findOrFail($id);
-
-        $document->update($data);
+        $this->perbarui($document, $data, 'file');
 
         return $this->sendResponse($document, 'Successfully update dokument');
     }
@@ -69,6 +57,7 @@ class DokumentController extends BaseController
     {
         $dokumen = Dokument::findOrFail($id);
         $dokumen->delete();
+        $this->hapusFile($dokumen, 'file', $dokumen->getRawOriginal('file'));
 
         return $this->sendResponse($dokumen, 'Successfully delete dokument');
     }

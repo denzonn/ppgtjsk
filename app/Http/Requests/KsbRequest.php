@@ -27,7 +27,7 @@ class KsbRequest extends FormRequest
             'nama' => 'required|string|max:255',
             'jabatan' => 'required|string|max:100',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
-            'motto' => 'required|string',
+            'motto' => 'required|string|max:255', // batas kolom, termasuk tag HTML dari editor
             'instagram' => 'nullable|string|max:255',
             'facebook' => 'nullable|string|max:255',
             'whatsapp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+ \-]+$/'],

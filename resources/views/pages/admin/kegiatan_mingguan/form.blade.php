@@ -34,7 +34,7 @@
             </div>
             <div class="f-label">
                 <span>Tempat <span class="f-wajib">*</span></span>
-                <textarea name="tempat" id="tempat" rows="3" class="f-input" data-pratinjau="tempat">{!! old('tempat', $km?->tempat) !!}</textarea>
+                <textarea name="tempat" id="tempat" rows="3" class="f-input" data-pratinjau="tempat">{{ old('tempat', $km?->tempat) }}</textarea>
             </div>
             <label class="f-label">
                 <span>Link Google Maps (opsional)</span>

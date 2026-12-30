@@ -18,15 +18,10 @@ class NotulensiRapatController extends BaseController
     public function store(Request $request)
     {
         $data = $this->valid($request, true);
+        $data['isi'] ??= ''; // kolom NOT NULL
 
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "notulensi-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanFile($request, 'file', 'file', 'notulensi-' . $data['judul']);
         }
 
         $data = NotulensiRapat::create($data);
@@ -44,22 +39,19 @@ class NotulensiRapatController extends BaseController
     public function update(Request $request, $id)
     {
         $data = $this->valid($request, false);
+        if (array_key_exists('isi', $data)) {
+            $data['isi'] ??= ''; // kolom NOT NULL
+        }
+
+        $notulen = NotulensiRapat::findOrFail($id); // sebelum file disimpan
 
         if ($request->hasFile('file')) {
-            $images = $request->file('file');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "notulensi-" . $data['judul'] . "." . $extension;
-
-            $data['file'] = $images->storeAs('file', $file_name, 'public');
+            $data['file'] = $this->simpanFile($request, 'file', 'file', 'notulensi-' . $data['judul']);
         } else {
             unset($data['file']);
         }
 
-        $notulen = NotulensiRapat::findOrFail($id);
-
-        $notulen->update($data);
+        $this->perbarui($notulen, $data, 'file');
 
         return $this->sendResponse($notulen, 'Successfully update Notulensi Rapat');
     }
@@ -69,6 +61,7 @@ class NotulensiRapatController extends BaseController
         $notulensi = NotulensiRapat::findOrFail($id);
 
         $notulensi->delete();
+        $this->hapusFile($notulensi, 'file', $notulensi->getRawOriginal('file'));
 
         return $this->sendResponse($notulensi, 'Successfully delete Notulensi Rapat');
     }

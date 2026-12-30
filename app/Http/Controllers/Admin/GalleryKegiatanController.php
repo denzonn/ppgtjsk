@@ -9,7 +9,6 @@ use App\Models\GalleryKegiatan;
 use App\Models\Kegiatan;
 use App\Models\Periode;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class GalleryKegiatanController extends Controller
 {
@@ -54,10 +53,9 @@ class GalleryKegiatanController extends Controller
     {
         $data = $request->all();
         $kegiatan = Kegiatan::pastikanAda($data['kegiatan_id'] ?? null, 'kegiatan_id', 'Kegiatan tidak ditemukan di periode ini.');
-        $name = $kegiatan->name;
 
         $this->validate($request, [
-            'photo' => 'required',
+            'photo' => 'required|array',
             'photo.*' => 'image|mimes:jpeg,png,jpg,gif,svg|max:5012'
         ]);
 
@@ -65,10 +63,7 @@ class GalleryKegiatanController extends Controller
             $images = $request->file('photo');
 
             foreach ($images as $image) {
-                $extension = $image->getClientOriginalExtension();
-                $file_name = "kegiatan-" . $name . "-" . uniqid() . "." . $extension;
-
-                $path = $image->storeAs('photo', $file_name, 'public');
+                $path = $image->store('photo', 'public');
 
                 GalleryKegiatan::create([
                     'kegiatan_id' => $data['kegiatan_id'],
@@ -124,8 +119,8 @@ class GalleryKegiatanController extends Controller
     {
         // Delete photo
         $gallery = GalleryKegiatan::findOrFail($id);
-        Storage::disk('public')->delete(PublicUrl::toPath($gallery->getRawOriginal('photo')));
         $gallery->delete();
+        PublicUrl::hapusFile($gallery, 'photo', $gallery->getRawOriginal('photo'));
 
         return redirect()->route('gallery-kegiatan.index');
     }

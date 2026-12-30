@@ -104,7 +104,7 @@
                                             <span class="block truncate font-semibold text-admin-heading">{{ $b->nama }}</span>
                                             <span class="block text-xs text-admin-text">
                                                 {{ $b->kelompok ?: 'Tanpa kelompok' }}
-                                                @unless ($b->anggota)
+                                                @unless ($b->anggota || $b->iuran->data_anggota_id)
                                                     · <span class="text-amber-700">belum tertaut ke data anggota</span>
                                                 @endunless
                                             </span>
@@ -127,7 +127,17 @@
                                         {{ $b->status === 'lunas' ? 'Sudah bayar' : ($b->status === 'tunggak' ? 'Nunggak ' . $b->tunggakan . ' bln' : 'Belum sama sekali') }}
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">{{ $b->iuran ? rupiah($b->iuran->jumlah) : '—' }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">
+                                    {{ $b->iuran ? rupiah($b->iuran->jumlah) : '—' }}
+                                    @if ($foto = $b->iuran?->daftarBukti())
+                                        <a href="{{ end($foto) }}" target="_blank" rel="noopener" title="Lihat bukti terakhir ({{ count($foto) }} foto)"
+                                            class="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-semibold text-admin hover:underline">
+                                            <span class="material-symbols-outlined text-[14px]!" aria-hidden="true">receipt_long</span>{{ count($foto) }} bukti
+                                        </a>
+                                    @elseif ($b->bulan)
+                                        <span class="mt-0.5 block text-[11px] font-medium text-amber-700">Belum ada bukti</span>
+                                    @endif
+                                </td>
                                 <td class="px-3 py-3 text-right">
                                     <a href="{{ $b->iuran ? route('iuran.edit', $b->iuran->id) : route('iuran.create', ['anggota' => $b->anggota->id, 'tahun' => $tahun]) }}"
                                         class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold {{ $b->iuran ? 'text-admin hover:bg-admin-light' : 'bg-admin text-white hover:bg-admin-dark' }}">

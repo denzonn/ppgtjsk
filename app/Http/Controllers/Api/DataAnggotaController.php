@@ -27,70 +27,13 @@ class DataAnggotaController extends BaseController
         ]);
     }
 
-    public function store(DataAnggotaRequest $request)
+    public function store(Request $request)
     {
-        $data = $request->all();
-        $tahun = [];
+        $data = $this->valid($request);
 
-        // Lakukan validasi ketik isi array dari tahun ada yang null maka lanjutkan saja ke index selanjutnya
-        foreach ($data['tahun'] as  $value) {
-            if ($value == null) {
-                continue;
-            }
-            array_push($tahun, $value);
-        }
-
-        $dataAnggota = DataAnggota::create([
-            'nik' => $data['nik'],
-            'nama' => $data['nama'],
-            'email' => $data['email'],
-            'no_hp' => $data['no_hp'],
-            'tempat_lahir' => $data['tempat_lahir'],
-            'tanggal_lahir' => $data['tanggal_lahir'],
-            'alamat' => $data['alamat'],
-            'jenis_kelamin' => $data['jenis_kelamin'],
-            'golongan_darah' => $data['golongan_darah'],
-            'rhesus' => $data['rhesus'],
-            'bersedia' => $data['bersedia'],
-            'status' => $data['status'],
-            'keanggotaan' => $data['keanggotaan'],
-            'pendidikan' => $data['pendidikan'],
-            'pekerjaan' => $data['pekerjaan'],
-            'domisili' => $data['domisili'],
-            'nama_ayah' => $data['nama_ayah'],
-            'nama_ibu' => $data['nama_ibu'],
-            'keterangan_tinggal' => $data['keterangan_tinggal'],
-            'wilayah' => $data['wilayah'],
-            'keterangan_anggota' => $data['keterangan_anggota'],
-        ]);
-
-        $kaderisasi = $data['kaderisasi'];
-        $pelatihan = [];
-
-        if ($kaderisasi[0] === "1") {
-            foreach ($kaderisasi as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => 0,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $item, // Menggunakan nilai dari $kaderisasi langsung
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        } else {
-            foreach ($tahun as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => $item,
-                    'anggota_id' => $dataAnggota->id,
-                    'pelatihan_id' => $kaderisasi[$index], // Menggunakan indeks loop untuk mengakses nilai yang sesuai dari $kaderisasi
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        }
-        Kaderisasi::insert($pelatihan);
+        // Ditambahkan admin = langsung aktif, sama dengan panel web (persetujuan hanya untuk formulir publik).
+        $dataAnggota = DataAnggota::create(\Arr::except($data, ['kaderisasi', 'tahun']) + ['status_active' => true]);
+        Pelatihan::simpanKaderisasi($dataAnggota->id, $data['kaderisasi'], $this->tahunPerPelatihan($data));
 
         return $this->sendResponse($dataAnggota, 'Successfully create data anggota');
     }
@@ -138,7 +81,7 @@ class DataAnggotaController extends BaseController
 
         // Keanggotaan
         $keanggotaan_database = $anggota->keanggotaan;
-        $keanggotaan_options = ['BAPTIS', 'SIDI', 'BAPTIS DEWASA', 'Belum'];
+        $keanggotaan_options = ['BAPTIS', 'SIDI', 'BAPTIS DEWASA', 'BELUM'];
 
         // Menghapus keanggotaan dari database dari opsi yang akan ditampilkan
         $keanggotaan_options = array_diff($keanggotaan_options, [$keanggotaan_database]);
@@ -204,65 +147,11 @@ class DataAnggotaController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $data = $request->all();
-        $tahun = $data['tahun'];
-        // Update data anggota
         $anggota = DataAnggota::findOrFail($id);
+        $data = $this->valid($request, $anggota->id);
 
-        $anggota->update([
-            'nik' => $data['nik'],
-            'nama' => $data['nama'],
-            'email' => $data['email'],
-            'no_hp' => $data['no_hp'],
-            'tempat_lahir' => $data['tempat_lahir'],
-            'tanggal_lahir' => $data['tanggal_lahir'],
-            'alamat' => $data['alamat'],
-            'jenis_kelamin' => $data['jenis_kelamin'],
-            'golongan_darah' => $data['golongan_darah'],
-            'rhesus' => $data['rhesus'],
-            'bersedia' => $data['bersedia'],
-            'status' => $data['status'],
-            'keanggotaan' => $data['keanggotaan'],
-            'pendidikan' => $data['pendidikan'],
-            'pekerjaan' => $data['pekerjaan'],
-            'domisili' => $data['domisili'],
-            'nama_ayah' => $data['nama_ayah'],
-            'nama_ibu' => $data['nama_ibu'],
-            'keterangan_tinggal' => $data['keterangan_tinggal'],
-            'wilayah' => $data['wilayah'],
-            'keterangan_anggota' => $data['keterangan_anggota'],
-        ]);
-
-        $kaderisasi = $data['kaderisasi'];
-        $pelatihan = [];
-
-        if ($kaderisasi[0] === "1") {
-            foreach ($kaderisasi as $item) {
-                $dataPelatihan = [
-                    'tahun' => 0,
-                    'anggota_id' => $anggota->id,
-                    'pelatihan_id' => $item,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        } else {
-            foreach ($kaderisasi as $index => $item) {
-                $dataPelatihan = [
-                    'tahun' => $tahun[$index + 1], // Menggunakan nilai tahun yang sesuai
-                    'anggota_id' => $anggota->id,
-                    'pelatihan_id' => $item,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-                $pelatihan[] = $dataPelatihan;
-            }
-        }
-
-        //Delete yang lama
-        Kaderisasi::where('anggota_id', $id)->delete();
-        Kaderisasi::insert($pelatihan);
+        $anggota->update(\Arr::except($data, ['kaderisasi', 'tahun']));
+        Pelatihan::simpanKaderisasi($anggota->id, $data['kaderisasi'], $this->tahunPerPelatihan($data));
 
         return $this->sendResponse($anggota, 'Successfully update data anggota');
     }
@@ -273,5 +162,44 @@ class DataAnggotaController extends BaseController
         $data->delete();
 
         return $this->sendResponse($data, 'Successfully delete data anggota');
+    }
+
+    /** Aturan DataAnggotaRequest seperti di panel admin: identitas boleh kosong (anggota hasil import), data sendiri tidak dihitung ganda. */
+    private function valid(Request $request, ?int $id = null): array
+    {
+        $request->merge(array_filter([
+            'keanggotaan' => is_string($request->keanggotaan) ? strtoupper($request->keanggotaan) : null, // klien lama mengirim "Belum"
+            'tahun' => is_array($request->tahun) ? array_map(fn ($t) => $t ?: null, $request->tahun) : null, // klien lama mengirim 0 = tidak ada
+        ]));
+        $request->route()->setParameter('data_anggotum', $id); // dibaca DataAnggotaRequest untuk mengecualikan data sendiri
+        $form = DataAnggotaRequest::createFrom($request);
+        $aturan = $form->rules();
+        foreach (['nik', 'email', 'no_hp', 'tempat_lahir', 'tanggal_lahir', 'alamat', 'nama_ayah', 'nama_ibu'] as $kolom) {
+            $aturan[$kolom] = is_array($aturan[$kolom])
+                ? ['nullable', ...array_diff_key($aturan[$kolom], [0])]
+                : preg_replace('/^required/', 'nullable', $aturan[$kolom]);
+        }
+
+        return $request->validate($aturan, $form->messages());
+    }
+
+    /**
+     * Tahun kaderisasi → [pelatihan_id => tahun]. Klien lama mengirim daftar berurutan: tahun sebanyak pelatihan yang
+     * dipilih dipasangkan berurutan; selain itu posisinya mengikuti urutan daftar pelatihan. Selain daftar = sudah per ID (format web).
+     */
+    private function tahunPerPelatihan(array $data): array
+    {
+        $tahun = $data['tahun'] ?? [];
+        if (! array_is_list($tahun)) {
+            return $tahun;
+        }
+        $isi = array_values(array_filter($tahun));
+        if (count($isi) === count($data['kaderisasi'])) {
+            return array_combine($data['kaderisasi'], $isi);
+        }
+        $id = Pelatihan::orderBy('id')->pluck('id')->all();
+        $n = min(count($id), count($tahun));
+
+        return array_combine(array_slice($id, 0, $n), array_slice($tahun, 0, $n));
     }
 }

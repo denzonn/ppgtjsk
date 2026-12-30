@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Casts\PublicUrl;
-
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\Inventaris;
 use App\Models\JenisInventaris;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class InventarisController extends Controller
 {
+    use SimpanBerkas;
+
     /**
      * Display a listing of the resource.
      *
@@ -52,13 +52,7 @@ class InventarisController extends Controller
 
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "inventaris-" . $data['nama'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('inventaris', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'inventaris', 'inventaris', $data['nama']);
         }
 
         Inventaris::create($data);
@@ -117,22 +111,15 @@ class InventarisController extends Controller
         $inventaris = Inventaris::findOrFail($id);
 
         if ($request->hasFile('photo')) {
-            if($inventaris->photo){
-                Storage::disk('public')->delete(PublicUrl::toPath($inventaris->getRawOriginal('photo')));
-            }
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "inventaris-" . $data['nama'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('inventaris', $file_name, 'public');
+            $data['photo'] = $this->simpanBerkas($request->file('photo'), 'inventaris', 'inventaris', $data['nama']);
         } else {
             unset($data['photo']);
         }
 
 
+        $lama = $inventaris->getRawOriginal('photo');
         $inventaris->update($data);
+        $this->hapusBerkas($inventaris, 'photo', $lama);
 
         return redirect()->route('inventaris.index');
     }
@@ -147,9 +134,8 @@ class InventarisController extends Controller
     {
         $inventaris = Inventaris::findOrFail($id);
 
-        Storage::disk('public')->delete(PublicUrl::toPath($inventaris->getRawOriginal('photo')));
-
         $inventaris->delete();
+        $this->hapusBerkas($inventaris, 'photo', $inventaris->getRawOriginal('photo'));
 
         return redirect()->route('inventaris.index');
     }
@@ -167,9 +153,9 @@ class InventarisController extends Controller
     {
         return $request->validate([
             'nama' => 'required|string|max:255',
-            'kode' => 'nullable|string|max:50',
+            'kode' => 'required|string|max:50',
             'jenis_id' => 'required|integer|exists:jenis_inventaris,id',
-            'jumlah' => 'required|integer|min:0',
+            'jumlah' => 'required|integer|min:0|max:2147483647',
             'keterangan' => 'required|in:Baik,Rusak,Hilang',
             'photo' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);

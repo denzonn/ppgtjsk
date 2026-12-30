@@ -103,8 +103,8 @@ class FaqController extends Controller
     private function valid(Request $request): array
     {
         return $request->validate([
-            'pertanyaan' => 'required|string|max:500',
-            'jawaban' => 'required|string',
+            'pertanyaan' => 'required|string|max:255',
+            'jawaban' => 'required|string|max:5000',
         ]);
     }
 }

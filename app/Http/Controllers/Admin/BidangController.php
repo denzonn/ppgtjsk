@@ -50,15 +50,7 @@ class BidangController extends Controller
         $data = $this->valid($request, true);
 
         if ($request->hasFile('foto_bidang')) {
-            $images = $request->file('foto_bidang');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $random = mt_rand(100, 999);
-
-            $file_name = "foto_bidang" . $random . "." . $extension;
-
-            $data['foto_bidang'] = $images->storeAs('foto_bidang', $file_name, 'public');
+            $data['foto_bidang'] = $request->file('foto_bidang')->store('foto_bidang', 'public');
         }
 
         Bidang::create($data);
@@ -111,15 +103,7 @@ class BidangController extends Controller
                 Storage::disk('public')->delete(PublicUrl::toPath($bidang->getRawOriginal('foto_bidang')));
             }
         
-            $images = $request->file('foto_bidang');
-        
-            $extension = $images->getClientOriginalExtension();
-        
-            $random = mt_rand(100, 999);
-        
-            $file_name = "foto_bidang" . $random . "." . $extension;
-        
-            $data['foto_bidang'] = $images->storeAs('foto_bidang', $file_name, 'public');
+            $data['foto_bidang'] = $request->file('foto_bidang')->store('foto_bidang', 'public');
         } else {
             unset($data['foto_bidang']);
         }
@@ -180,10 +164,9 @@ class BidangController extends Controller
         // Cari data berdasarkan id
         $bidang = Bidang::findOrFail($id);
 
-        Storage::disk('public')->delete(PublicUrl::toPath($bidang->getRawOriginal('foto_bidang')));
-
-        // Hapus data
+        // Hapus data dulu: ditolak bila masih dipakai (lihat Bidang::booted), jadi fotonya tidak ikut hilang
         $bidang->delete();
+        Storage::disk('public')->delete(PublicUrl::toPath($bidang->getRawOriginal('foto_bidang')));
 
         return redirect()->route('bidang.index');
     }
@@ -192,7 +175,7 @@ class BidangController extends Controller
     {
         return $request->validate([
             'nama_bidang' => 'required|string|max:255',
-            'maksimal_orang' => 'nullable|integer|min:1',
+            'maksimal_orang' => 'nullable|integer|min:1|max:9999',
             'foto_bidang' => ($baru ? 'required' : 'nullable') . '|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
     }

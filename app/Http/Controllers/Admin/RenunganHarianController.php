@@ -96,6 +96,10 @@ class RenunganHarianController extends Controller
     public function cekYoutube(Request $request, $id)
     {
         $this->simpan($request, $renungan = RenunganHarian::findOrFail($id));
+        // Menekan Enter di form ikut memicu tombol ini walau mode manual; jangan timpa isian manual dengan video.
+        if (! $renungan->youtube_otomatis) {
+            return redirect()->route('renungan-harian.index');
+        }
         $status = $renungan->fresh()->sinkronYoutube();
 
         return redirect()->route('renungan-harian.edit', $id)
@@ -108,7 +112,7 @@ class RenunganHarianController extends Controller
             'judul' => 'nullable|string|max:255',
             'ayat' => 'nullable|string|max:255',
             'isi' => 'nullable|string',
-            'url_youtube' => 'nullable|string|max:500',
+            'url_youtube' => 'nullable|url:http,https|max:255',
             'youtube_channel' => [$request->boolean('youtube_otomatis') ? 'required' : 'nullable', 'string', 'max:255'],
             'youtube_kata_kunci' => 'nullable|string|max:255',
         ], ['youtube_channel.required' => 'Isi link channel YouTube untuk mengaktifkan video otomatis.']);

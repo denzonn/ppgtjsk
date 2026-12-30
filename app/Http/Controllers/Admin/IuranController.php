@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SimpanBerkas;
 use App\Http\Controllers\Controller;
 use App\Models\DataAnggota;
 use App\Models\Iuran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class IuranController extends Controller
 {
+    use SimpanBerkas;
+
     public function index(Request $request)
     {
         $tahun = (int) $request->query('tahun', now()->year);
@@ -19,10 +23,12 @@ class IuranController extends Controller
         $iuran = Iuran::where('tahun', $tahun)->get();
         $perAnggota = $iuran->whereNotNull('data_anggota_id')->keyBy('data_anggota_id');
 
-        // Semua anggota aktif + data iuran lama yang belum tertaut ke anggota.
-        $baris = DataAnggota::where('status_active', 1)->orderBy('nama')->get(['id', 'nama', 'wilayah', 'jenis_kelamin'])
+        // Semua anggota aktif + sisa data iuran tahun ini (belum tertaut, anggotanya nonaktif, atau ganda) supaya semua yang terhitung di total juga terlihat.
+        $aktif = DataAnggota::where('status_active', 1)->orderBy('nama')->get(['id', 'nama', 'wilayah', 'jenis_kelamin']);
+        $tampil = $perAnggota->whereIn('data_anggota_id', $aktif->modelKeys())->pluck('id');
+        $baris = $aktif->toBase()
             ->map(fn ($a) => (object) ['anggota' => $a, 'iuran' => $perAnggota[$a->id] ?? null, 'nama' => $a->nama, 'kelompok' => $a->wilayah])
-            ->concat($iuran->whereNull('data_anggota_id')->map(fn ($i) => (object) ['anggota' => null, 'iuran' => $i, 'nama' => $i->nama, 'kelompok' => $i->kelompok]))
+            ->concat($iuran->whereNotIn('id', $tampil)->toBase()->map(fn ($i) => (object) ['anggota' => null, 'iuran' => $i, 'nama' => $i->nama, 'kelompok' => $i->kelompok]))
             ->each(function ($b) use ($acuan) {
                 $bulan = $b->iuran?->bulan ?? [];
                 $b->bulan = $bulan;
@@ -55,7 +61,7 @@ class IuranController extends Controller
     {
         $data = $this->data($request);
         // Satu anggota satu baris per tahun: kalau sudah ada, perbarui.
-        $iuran = $data['data_anggota_id']
+        $iuran = isset($data['data_anggota_id'])
             ? Iuran::firstOrNew(['data_anggota_id' => $data['data_anggota_id'], 'tahun' => $data['tahun']])
             : new Iuran;
         $iuran->fill($data)->save();
@@ -65,13 +71,15 @@ class IuranController extends Controller
 
     public function edit($id)
     {
-        return view('pages.admin.iuran.form', ['iuran' => Iuran::findOrFail($id), 'anggota' => $this->anggota()]);
+        return view('pages.admin.iuran.form', ['iuran' => $iuran = Iuran::findOrFail($id), 'anggota' => $this->anggota($iuran->data_anggota_id)]);
     }
 
     public function update(Request $request, $id)
     {
         $iuran = Iuran::findOrFail($id);
+        $lama = $iuran->bukti ?? [];
         $iuran->update($this->data($request, $iuran));
+        Storage::disk('public')->delete(array_diff($lama, $iuran->bukti ?? []));
 
         return redirect()->route('iuran.index', ['tahun' => $iuran->tahun])->with('success', "Iuran {$iuran->nama} diperbarui: {$iuran->keterangan}.");
     }
@@ -84,9 +92,9 @@ class IuranController extends Controller
         return redirect()->route('iuran.index', ['tahun' => $iuran->tahun])->with('success', "Data iuran {$iuran->nama} dihapus.");
     }
 
-    private function anggota()
+    private function anggota(?int $tertaut = null)
     {
-        return DataAnggota::where('status_active', 1)->orderBy('nama')->get(['id', 'nama', 'wilayah']);
+        return DataAnggota::where(fn ($q) => $q->where('status_active', 1)->orWhere('id', $tertaut))->orderBy('nama')->get(['id', 'nama', 'wilayah']);
     }
 
     private function data(Request $request, ?Iuran $iuran = null): array
@@ -98,9 +106,9 @@ class IuranController extends Controller
             'tahun' => 'required|integer|min:2000|max:2100',
             'bulan' => 'nullable|array',
             'bulan.*' => 'integer|between:1,12',
-            'jumlah' => 'nullable|string|max:20',
-            'catatan' => 'nullable|string|max:1000',
-        ], ['data_anggota_id.unique' => 'Anggota ini sudah punya data iuran di tahun tersebut.']);
+            'jumlah' => ['nullable', 'string', 'max:15', 'regex:/^(Rp\.?\s*)?\d[\d.]*$/i'],
+            'catatan' => 'nullable|string|max:255',
+        ], ['data_anggota_id.unique' => 'Anggota ini sudah punya data iuran di tahun tersebut.', 'jumlah.regex' => 'Nominal hanya boleh berisi angka, mis. 60.000.']);
 
         if ($a = DataAnggota::find($data['data_anggota_id'] ?? null)) {
             [$data['nama'], $data['kelompok']] = [$a->nama, $a->wilayah ?? '-'];
@@ -109,6 +117,18 @@ class IuranController extends Controller
         }
         $data['bulan'] ??= [];
         $data['jumlah'] = nominal($data['jumlah'] ?? 0) ?: count($data['bulan']) * Iuran::TARIF;
+
+        // Tiap tambahan bulan/nominal wajib disertai foto bukti baru; bukti sebelumnya tetap disimpan.
+        $bukti = array_values(array_diff($iuran->bukti ?? [], (array) $request->input('hapus_bukti', [])));
+        $bertambah = array_diff($data['bulan'], $iuran->bulan ?? []) || $data['jumlah'] > nominal($iuran?->jumlah);
+        $buktiHabis = $data['bulan'] && ! empty($iuran?->bukti) && ! $bukti;
+        $request->validate([
+            'bukti' => [$bertambah || $buktiHabis ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], ['bukti.required' => 'Foto bukti pembayaran wajib diunggah.']);
+        if ($request->hasFile('bukti')) {
+            $bukti[] = $this->simpanBerkas($request->file('bukti'), 'assets/keuangan/iuran', 'bukti-iuran', (string) $data['tahun']);
+        }
+        $data['bukti'] = $bukti ?: null;
 
         return $data;
     }

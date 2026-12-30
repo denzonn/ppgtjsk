@@ -12,10 +12,12 @@ class AksesMenu
 
     public function handle(Request $request, Closure $next)
     {
-        if ($request->user()?->bolehAkses($request->route()?->getName()) !== false) {
+        // Route API tidak bernama; modulnya dikenali dari segmen pertama setelah /api.
+        $api = $request->is('api/*');
+        if ($request->user()?->bolehAkses($api ? $request->segment(2) : $request->route()?->getName()) !== false) {
             return $next($request);
         }
-        if ($request->expectsJson()) {
+        if ($api || $request->expectsJson()) {
             return response()->json(['success' => false, 'message' => self::PESAN], 403);
         }
 

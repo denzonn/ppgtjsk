@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Casts\PublicUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Iuran satu anggota dalam satu tahun. `bulan` = bulan yang sudah dibayar ([1, 2, 3] = Januari–Maret).
@@ -31,19 +33,29 @@ class Iuran extends Model
         'keterangan',
         'jumlah',
         'catatan',
+        'bukti',
     ];
 
-    protected $casts = ['bulan' => 'array'];
+    protected $casts = ['bulan' => 'array', 'bukti' => 'array'];
 
     protected static function booted()
     {
         static::saving(function (Iuran $i) {
-            $bulan = $i->bulan ?: static::bulanDariTeks($i->keterangan);
+            // Teks hanya dibaca bila bulan tidak ikut dikirim; kalau tidak, bulan yang dikosongkan akan terisi lagi dari keterangan lama.
+            $dariTeks = $i->exists ? $i->isDirty('keterangan') && ! $i->isDirty('bulan') : ! $i->bulan;
+            $bulan = $dariTeks ? static::bulanDariTeks($i->keterangan) : $i->bulan;
             $i->bulan = collect($bulan)->map(fn ($b) => (int) $b)->filter(fn ($b) => $b >= 1 && $b <= 12)->unique()->sort()->values()->all();
             $i->keterangan = static::ringkas($i->bulan);
             $i->tahun ??= now()->year;
             $i->jumlah = (string) nominal($i->jumlah);
         });
+        static::deleted(fn (Iuran $i) => Storage::disk('public')->delete($i->bukti ?? []));
+    }
+
+    /** Foto bukti pembayaran: [path di disk public => URL]. */
+    public function daftarBukti(): array
+    {
+        return array_combine($this->bukti ?? [], array_map(PublicUrl::toUrl(...), $this->bukti ?? []));
     }
 
     public function anggota()

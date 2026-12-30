@@ -26,20 +26,14 @@ class KegiatanController extends BaseController
     public function store(Request $request)
     {
         $data = $this->valid($request, true);
-
+        $data['bidang_id'] = ProgramKerja::findOrFail($data['program_id'])->bidang_id; // sebelum file disimpan
+        $data['checked'] = false; // kolom NOT NULL tanpa default
 
         $data['slug'] = \Str::slug($request->name);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "kegiatan-" . $data['name'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'photo', 'kegiatan-' . $data['name']);
         }
-        $data['bidang_id'] = ProgramKerja::findOrFail($request->program_id)->bidang_id;
 
         $data = Kegiatan::create($data);
 
@@ -57,25 +51,18 @@ class KegiatanController extends BaseController
     public function update(Request $request, $id)
     {
         $data = $this->valid($request, false);
+        $data['bidang_id'] = ProgramKerja::findOrFail($data['program_id'])->bidang_id;
+        $kegiatan = Kegiatan::findOrFail($id);
 
         $data['slug'] = \Str::slug($request->name);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "kegiatan-" . $data['name'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $this->simpanFile($request, 'photo', 'photo', 'kegiatan-' . $data['name']);
         } else {
             unset($data['photo']);
         }
-        $data['bidang_id'] = ProgramKerja::findOrFail($request->program_id)->bidang_id;
 
-        $kegiatan = Kegiatan::findOrFail($id);
-
-        $kegiatan->update($data);
+        $this->perbarui($kegiatan, $data, 'photo');
 
         return $this->sendResponse($kegiatan, 'Successfully update kegiatan');
     }

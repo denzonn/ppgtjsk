@@ -45,7 +45,7 @@ class KegiatanMingguanController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $this->valid($request, true);
+        $data = $this->valid($request);
 
         KegiatanMingguan::create($data);
 
@@ -73,7 +73,8 @@ class KegiatanMingguanController extends Controller
     {
         $kegiatanMingguan = KegiatanMingguan::findOrFail($id);
 
-        $kegiatan = Kegiatan::all();
+        // Kegiatan yang sedang dipakai bisa milik periode lama; tetap disertakan supaya tidak berganti diam-diam saat disimpan.
+        $kegiatan = Kegiatan::all()->push($kegiatanMingguan->kegiatan)->unique('id');
 
         return view('pages.admin.kegiatan_mingguan.edit', [
             'kegiatanMingguan' => $kegiatanMingguan,
@@ -90,9 +91,8 @@ class KegiatanMingguanController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $data = $this->valid($request, false);
-
-        KegiatanMingguan::findOrFail($id)->update($data);
+        $kegiatanMingguan = KegiatanMingguan::findOrFail($id);
+        $kegiatanMingguan->update($this->valid($request, $kegiatanMingguan));
 
         return redirect()->route('kegiatan-mingguan.index');
     }
@@ -109,15 +109,20 @@ class KegiatanMingguanController extends Controller
 
         return redirect()->route('kegiatan-mingguan.index');
     }
-    /** Aturan isian form; $baru = tambah (file wajib), false = ubah. */
-    private function valid(Request $request, bool $baru): array
+    /** Aturan isian form. Kegiatan harus milik periode aktif, kecuali kegiatan lama agenda ini tidak diganti. */
+    private function valid(Request $request, ?KegiatanMingguan $lama = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'kegiatan_id' => 'required|integer|exists:kegiatans,id',
             'tanggal' => 'required|date',
             'waktu' => 'required|date_format:H:i',
             'tempat' => 'required|string|max:255',
             'maps' => 'nullable|url|max:500',
         ]);
+        if ((int) $data['kegiatan_id'] !== (int) $lama?->kegiatan_id) {
+            Kegiatan::pastikanAda($data['kegiatan_id'], 'kegiatan_id', 'Kegiatan tidak ditemukan di periode ini.');
+        }
+
+        return $data;
     }
 }

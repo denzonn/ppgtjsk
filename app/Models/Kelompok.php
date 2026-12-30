@@ -13,11 +13,23 @@ class Kelompok extends Model
 
     protected $fillable = ['periode_id', 'nama', 'keterangan'];
 
+    /** Hapus di database berantai (cascade), jadi ditolak selama masih dipakai supaya riwayat pengurus tidak ikut hilang. */
+    protected static function booted()
+    {
+        static::deleting(function (self $m) {
+            if (AnggotaBidang::withoutGlobalScope('periode')->where('kelompok_id', $m->id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'hapus' => "{$m->nama} tidak bisa dihapus karena masih dipakai pengurus (termasuk riwayat). Ubah namanya saja bila perlu.",
+                ]);
+            }
+        });
+    }
+
     /** Koordinator & Wakil Koordinator kelompok ini. */
     public function pengurus()
     {
         // Disimpan di tabel pengurus yang sama dengan pengurus bidang (anggota_bidangs), hanya yang masih menjabat.
-        return $this->hasMany(AnggotaBidang::class, 'kelompok_id')->withoutGlobalScope('periode')->whereNull('selesai')->orderByRaw("FIELD(peran_kelompok, 'koordinator', 'wakil')");
+        return $this->hasMany(AnggotaBidang::class, 'kelompok_id')->withoutGlobalScope('periode')->whereNull('selesai')->orderBy('peran_kelompok');
     }
 
     /**

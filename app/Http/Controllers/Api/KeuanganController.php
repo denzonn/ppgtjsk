@@ -11,13 +11,14 @@ class KeuanganController extends BaseController
 {
     public function index()
     {
-        $pemasukan = PemasukanKeuangan::select('tanggal', 'keterangan', 'jumlah')
+        $pemasukan = PemasukanKeuangan::select('tanggal', 'keterangan', 'jumlah')->selectRaw("'Masuk' as jenis")
             ->orderBy('tanggal', 'asc');
 
-        $pengeluaran = PengeluaranKeuangan::select('tanggal', 'keterangan', 'jumlah')
+        $pengeluaran = PengeluaranKeuangan::select('tanggal', 'keterangan', 'jumlah')->selectRaw("'Keluar' as jenis")
             ->orderBy('tanggal', 'asc');
 
-        $keuangan = $pemasukan->union($pengeluaran)
+        // unionAll: transaksi yang isinya persis sama tetap dihitung masing-masing
+        $keuangan = $pemasukan->unionAll($pengeluaran)
             ->orderBy('tanggal', 'asc')
             ->get();
 

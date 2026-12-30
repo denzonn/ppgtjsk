@@ -5,7 +5,7 @@
 @endsection
 
 @php
-    $total = $laki + $perempuan;
+    $total = array_sum($perKelompok); // semua anggota, termasuk yang jenis kelaminnya belum diisi
     $pct = fn($n) => $total ? (int) round($n / $total * 100) : 0;
     $hour = now()->hour;
     $greet = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));

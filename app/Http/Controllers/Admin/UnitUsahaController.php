@@ -6,7 +6,6 @@ use App\Casts\PublicUrl;
 use App\Http\Controllers\Controller;
 use App\Models\UnitUsaha;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class UnitUsahaController extends Controller
 {
@@ -36,22 +35,25 @@ class UnitUsahaController extends Controller
 
     public function update(Request $request, UnitUsaha $unit_usaha)
     {
-        $data = $this->valid($request, $unit_usaha);
-        $unit_usaha->update($data);
+        $fotoLama = $unit_usaha->getRawOriginal('foto');
+        $unit_usaha->update($this->valid($request));
+        if ($request->hasFile('foto')) {
+            PublicUrl::hapusFile($unit_usaha, 'foto', $fotoLama);
+        }
 
         return redirect()->route('unit-usaha.index')->with('success', 'Layanan unit usaha berhasil diubah.');
     }
 
     public function destroy(UnitUsaha $unit_usaha)
     {
-        $this->hapusFoto($unit_usaha);
         $unit_usaha->delete();
+        PublicUrl::hapusFile($unit_usaha, 'foto', $unit_usaha->getRawOriginal('foto'));
 
         return redirect()->route('unit-usaha.index')->with('success', 'Layanan unit usaha berhasil dihapus.');
     }
 
-    /** Validasi + simpan foto baru (foto lama dihapus). */
-    private function valid(Request $request, ?UnitUsaha $lama = null): array
+    /** Validasi + simpan foto baru. */
+    private function valid(Request $request): array
     {
         $data = $request->validate([
             'nama' => 'required|string|max:100',
@@ -71,21 +73,11 @@ class UnitUsahaController extends Controller
         $data['tersedia'] = $request->boolean('tersedia');
 
         if ($request->hasFile('foto')) {
-            if ($lama) {
-                $this->hapusFoto($lama);
-            }
             $data['foto'] = $request->file('foto')->store('unit-usaha', 'public');
         } else {
             unset($data['foto']);
         }
 
         return $data;
-    }
-
-    private function hapusFoto(UnitUsaha $item): void
-    {
-        if ($item->getRawOriginal('foto')) {
-            Storage::disk('public')->delete(PublicUrl::toPath($item->getRawOriginal('foto')));
-        }
     }
 }

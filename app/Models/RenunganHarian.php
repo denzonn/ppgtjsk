@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\HtmlBersih;
 use App\Support\YouTubeTerbaru;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ class RenunganHarian extends Model
         'youtube_kata_kunci',
     ];
 
-    protected $casts = ['youtube_otomatis' => 'boolean', 'youtube_dicek_at' => 'datetime'];
+    protected $casts = ['isi' => HtmlBersih::class, 'youtube_otomatis' => 'boolean', 'youtube_dicek_at' => 'datetime'];
 
     protected static function booted(): void
     {
@@ -32,6 +33,10 @@ class RenunganHarian extends Model
         static::saving(function (self $r) {
             if ($r->isDirty('youtube_channel')) {
                 $r->youtube_channel_id = null;
+            }
+            // Isian boleh dikosongkan, tapi kolomnya tidak boleh null di database.
+            foreach (['judul', 'ayat', 'isi', 'url_youtube'] as $k) {
+                $r->{$k} ??= '';
             }
         });
     }
@@ -66,7 +71,8 @@ class RenunganHarian extends Model
         // Semua ikut video: judul = judul video, ayat dicari di judul/deskripsi, isi = deskripsi
         // (deskripsi yang hanya mengulang judul tidak dihitung sebagai isi).
         $videoBaru = ! str_contains((string) $this->url_youtube, $video['id']);
-        $isi = YouTubeTerbaru::isiDariDeskripsi($video['deskripsi'], $video['judul']);
+        // Dibersihkan dulu seperti saat disimpan, supaya teks yang sama tidak dianggap berubah tiap jam.
+        $isi = HtmlBersih::bersihkan(YouTubeTerbaru::isiDariDeskripsi($video['deskripsi'], $video['judul']));
         $baru = array_filter([
             'url_youtube' => $videoBaru ? 'https://www.youtube.com/embed/' . $video['id'] : null,
             'judul' => $video['judul'],

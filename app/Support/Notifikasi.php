@@ -38,7 +38,10 @@ class Notifikasi
 
             return $res->json('status') ? [true, 'Terkirim'] : [false, 'WhatsApp: ' . ($res->json('reason') ?? 'HTTP ' . $res->status())];
         } catch (\Throwable $e) {
-            return [false, 'Gagal terhubung: ' . $e->getMessage()];
+            report($e);
+
+            // Pesan asli memuat URL berisi token bot, jadi tidak boleh tampil di layar / tersimpan di status.
+            return [false, 'Gagal terhubung ke server ' . ($saluran === 'telegram' ? 'Telegram' : 'WhatsApp') . '. Coba lagi beberapa saat lagi.'];
         }
     }
 }

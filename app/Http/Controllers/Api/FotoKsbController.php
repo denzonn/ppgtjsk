@@ -24,18 +24,12 @@ class FotoKsbController extends BaseController
         $fotoKsb = FotoKsb::findOrFail($id);
 
         if ($request->hasFile('foto')) {
-            $images = $request->file('foto');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "foto-ksb" . $fotoKsb->jabatan . "." . $extension;
-
-            $data['foto'] = $images->storeAs('assets/foto-ksb', $file_name, 'public');
+            $data['foto'] = $this->simpanFile($request, 'foto', 'assets/foto-ksb', 'foto-ksb-' . $fotoKsb->jabatan);
         } else {
             unset($data['foto']);
         }
 
-        $fotoKsb->update($data);
+        $this->perbarui($fotoKsb, $data, 'foto');
         
         return $this->sendResponse($fotoKsb, 'Successfully get all Foto KSB');
     }

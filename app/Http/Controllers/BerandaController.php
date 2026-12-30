@@ -15,6 +15,7 @@ use App\Models\Periode;
 use App\Models\PundiKasih;
 use App\Models\RenunganHarian;
 use App\Models\SekilasAnggota;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class BerandaController extends Controller
 {
@@ -38,14 +39,17 @@ class BerandaController extends Controller
         $ultah = collect(range(0, 6))->map(fn ($n) => [$t = today()->addDays($n), \App\Support\UlangTahun::pada($semua, $t)])
             ->filter(fn ($x) => $x[1])->values();
 
+        // Tanpa periode, pilihan() mengembalikan koleksi biasa yang tidak punya load().
+        $kelompok = EloquentCollection::make(Kelompok::pilihan())->load('pengurus.anggota');
+
         return view('pages.home', [
             'periode' => $periode,
             'renungan' => RenunganHarian::latest('id')->take(1)->get(),
             'kegiatan' => Kegiatan::with('program')->where('periode_id', $pid)->where('checked', true)->latest()->take(4)->get(),
             'jumlahAnggota' => DataAnggota::where('status_active', true)->count(),
-            'jumlahKelompok' => Kelompok::pilihan()->count(),
+            'jumlahKelompok' => $kelompok->count(),
             // Kelompok + Koordinator/Wakil (nomor WA diambil dari data anggota yang tertaut).
-            'koordinatorKelompok' => Kelompok::pilihan()->load('pengurus.anggota'),
+            'koordinatorKelompok' => $kelompok,
             'gallery' => GalleryKegiatan::with('kegiatan')->where('periode_id', $pid)->latest()->take(5)->get(),
             'ksb' => FotoKsb::where('periode_id', $pid)->get(),
             'bidang' => $bidang,

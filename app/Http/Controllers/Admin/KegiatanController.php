@@ -9,31 +9,13 @@ use App\Models\Kegiatan;
 use App\Models\Periode;
 use App\Models\ProgramKerja;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class KegiatanController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
+    /** Daftar kegiatan sudah menyatu di halaman Program Kerja; alamat lama dialihkan. */
+    public function index(Request $request)
     {
-        $tahun = Periode::tahunDipilih();
-        $semua = Kegiatan::with('program.bidang')->withCount('galeri')->latest()->get();
-
-        $tampil = $tahun ? $semua->where('tahun', $tahun) : $semua;
-
-        return view('pages.admin.kegiatan.index', [
-            'kegiatan' => $tampil,
-            // Unggulan dari tahun lain: dipertahankan saat menyimpan pilihan di tab tahun ini.
-            'unggulanLain' => $semua->where('checked', true)->diffKeys($tampil)->pluck('id')->values(),
-            'unggulan' => $semua->where('checked', true)->count(),
-            'perTahun' => $semua->countBy('tahun'),
-            'tahun' => $tahun,
-            'periode' => Periode::aktif(),
-        ]);
+        return redirect()->route('program-kerja.index', $request->only('tahun', 'program'));
     }
 
     public function create()
@@ -53,20 +35,14 @@ class KegiatanController extends Controller
     public function store(Request $request)
     {
         $data = $this->valid($request, true);
-
+        $program = $this->program($request);
 
         $data['slug'] = \Str::slug($request->name);
 
         if ($request->hasFile('photo')) {
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "kegiatan-" . $data['name'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         }
-        $data['bidang_id'] = ProgramKerja::findOrFail($request->program_id)->bidang_id;
+        $data['bidang_id'] = $program->bidang_id;
         $data['checked'] = false;
 
         $link = array_values(array_filter($data['link_drive'] ?? []));
@@ -80,7 +56,7 @@ class KegiatanController extends Controller
             ...$data
         ]);
 
-        return redirect()->route('kegiatan.index', ['tahun' => $kegiatan->tahun]);
+        return $this->keProgram($kegiatan);
     }
 
     /**
@@ -104,7 +80,7 @@ class KegiatanController extends Controller
     {
         $kegiatan = Kegiatan::findOrFail($id);
         $program = ProgramKerja::orderBy('tahun')->orderBy('name')->get();
-        $linkDrive = json_decode($kegiatan->link_drive ?? '');
+        $linkDrive = (array) json_decode($kegiatan->link_drive ?? '');
 
         return view('pages.admin.kegiatan.edit', [
             'kegiatan' => $kegiatan,
@@ -124,27 +100,19 @@ class KegiatanController extends Controller
     public function update(Request $request, $id)
     {
         $data = $this->valid($request, false);
+        $program = $this->program($request);
 
         $data['slug'] = \Str::slug($request->name);
         $kegiatan = Kegiatan::findOrFail($id);
+        $fotoLama = $kegiatan->getRawOriginal('photo');
 
         if ($request->hasFile('photo')) {
-            if($kegiatan->photo){
-                Storage::disk('public')->delete(PublicUrl::toPath($kegiatan->getRawOriginal('photo')));
-            }
-
-            $images = $request->file('photo');
-
-            $extension = $images->getClientOriginalExtension();
-
-            $file_name = "kegiatan-" . $data['name'] . "." . $extension;
-
-            $data['photo'] = $images->storeAs('photo', $file_name, 'public');
+            $data['photo'] = $request->file('photo')->store('photo', 'public');
         } else {
             unset($data['photo']);
         }
 
-        $data['bidang_id'] = ProgramKerja::findOrFail($request->program_id)->bidang_id;
+        $data['bidang_id'] = $program->bidang_id;
 
         $link = array_values(array_filter($data['link_drive'] ?? []));
         $linkDrive = $link ? json_encode($link) : null;
@@ -153,8 +121,11 @@ class KegiatanController extends Controller
         unset($data['link_drive']);
 
         $kegiatan->update(array_merge($data, ['link_drive' => $linkDrive]));
+        if ($request->hasFile('photo')) {
+            PublicUrl::hapusFile($kegiatan, 'photo', $fotoLama);
+        }
 
-        return redirect()->route('kegiatan.index', ['tahun' => $kegiatan->tahun]);
+        return $this->keProgram($kegiatan);
     }
 
     /**
@@ -165,14 +136,15 @@ class KegiatanController extends Controller
      */
     public function destroy($id)
     {
-        Kegiatan::findOrFail($id)->delete();
+        $kegiatan = Kegiatan::findOrFail($id);
+        $kegiatan->delete();
 
-        return redirect()->route('kegiatan.index');
+        return $this->keProgram($kegiatan);
     }
 
     public function checkedActivity(Request $request)
     {
-        $selectedIdsString = $request->input('selectedIdsToDelete');
+        $selectedIdsString = (string) $request->input('selectedIdsToDelete');
         $selectedIdsArray = explode(',', $selectedIdsString);
 
         $uncheckedKegiatan = Kegiatan::whereNotIn('id', $selectedIdsArray)->get();
@@ -188,6 +160,18 @@ class KegiatanController extends Controller
         }
 
         return redirect()->back()->with('success', 'Status kegiatan berhasil diperbarui.');
+    }
+
+    /** Kembali ke Program Kerja dengan daftar kegiatan programnya terbuka. */
+    private function keProgram(Kegiatan $k)
+    {
+        return redirect()->route('program-kerja.index', ['tahun' => $k->tahun, 'program' => $k->program_id])->withFragment("program-{$k->program_id}");
+    }
+
+    /** Program kerja yang dipilih; harus milik periode aktif. */
+    private function program(Request $request): ProgramKerja
+    {
+        return ProgramKerja::pastikanAda($request->program_id, 'program_id', 'Program kerja tidak ditemukan di periode ini.');
     }
 
     /** Aturan isian form kegiatan; $baru = tambah (foto wajib), false = ubah. */
