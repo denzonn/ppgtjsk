@@ -9,8 +9,10 @@ use App\Models\Kaderisasi;
 use App\Models\Kegiatan;
 use App\Models\KegiatanMingguan;
 use App\Models\Kelompok;
+use App\Models\KontakSitus;
 use App\Models\Pelatihan;
 use App\Support\Menu;
+use App\Support\UlangTahun;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -156,6 +158,33 @@ class MobileController extends BaseController
             'wilayah' => Kelompok::pilihan()->pluck('nama'),
             'kaderisasi' => Pelatihan::orderBy('id')->get(['id', 'nama_pelatihan as nama']),
         ], 'Berhasil');
+    }
+
+    /** Anggota yang berulang tahun: `hari` ke depan dari hari ini (bawaan 7), atau sepanjang `bulan` di tahun ini. */
+    public function ulangTahun(Request $request)
+    {
+        $f = $request->validate(['hari' => 'nullable|integer|between:0,31', 'bulan' => 'nullable|integer|between:1,12']);
+        $hariIni = today();
+        $mulai = isset($f['bulan']) ? $hariIni->copy()->setDate($hariIni->year, (int) $f['bulan'], 1) : $hariIni;
+        $sampai = isset($f['bulan']) ? $mulai->daysInMonth - 1 : (int) ($f['hari'] ?? 7);
+        $anggota = DataAnggota::where('status_active', true)->whereNotNull('tanggal_lahir')->get(['id', 'nama', 'wilayah', 'no_hp', 'tanggal_lahir']);
+
+        $items = collect(range(0, $sampai))->flatMap(function ($n) use ($anggota, $mulai, $hariIni) {
+            $tgl = $mulai->copy()->addDays($n);
+
+            return array_map(fn ($a) => [
+                'id' => $a->id,
+                'nama' => $a->nama,
+                'kelompok' => $a->wilayah,
+                'tanggal' => $tgl->toDateString(),
+                'hari_lagi' => (int) $hariIni->diffInDays($tgl),
+                'umur' => $tgl->year - (int) substr($a->tanggal_lahir, 0, 4),
+                'no_hp' => $a->no_hp,
+                'whatsapp' => strlen($wa = KontakSitus::nomorWa($a->no_hp)) >= 10 ? $wa : null,
+            ], UlangTahun::pada($anggota, $tgl));
+        })->values();
+
+        return $this->sendResponse(['items' => $items, 'total' => $items->count()], 'Berhasil');
     }
 
     /** Aturan & penyimpanan sama dengan API anggota yang sudah ada. */

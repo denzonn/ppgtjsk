@@ -142,6 +142,36 @@ class MobileTest extends TestCase
         $this->getJson('/api/mobile/data-anggota/999')->assertNotFound();
     }
 
+    public function test_ulang_tahun()
+    {
+        $lahir = function (string $email, string $tgl, bool $aktif = true, string $hp = '-') {
+            DB::table('data_anggotas')->where('id', $id = $this->anggota($email, $aktif)->id)->update(['tanggal_lahir' => $tgl, 'no_hp' => $hp]);
+
+            return $id;
+        };
+        $ini = $lahir('ini@x.id', '2000-06-10', true, '081234567890');
+        $nanti = $lahir('nanti@x.id', '1999-06-17');
+        $lewat = $lahir('lewat@x.id', '2001-06-02');
+        $kabisat = $lahir('kabisat@x.id', '2004-02-29');
+        $lahir('nonaktif@x.id', '2000-06-10', false);
+        $this->masuk(['akses_mobile' => ['data-anggota']]);
+        $u = '/api/mobile/data-anggota/ulang-tahun';
+
+        $this->getJson($u)->assertOk()->assertJsonPath('data.total', 2)->assertJsonPath('data.items.*.id', [$ini, $nanti])
+            ->assertJsonPath('data.items.*.hari_lagi', [0, 7])->assertJsonPath('data.items.*.umur', [27, 28])
+            ->assertJsonPath('data.items.*.whatsapp', ['6281234567890', null]);
+        $this->getJson("$u?hari=0")->assertJsonPath('data.items.*.id', [$ini]);
+        $this->getJson("$u?bulan=6")->assertJsonPath('data.items.*.id', [$lewat, $ini, $nanti])->assertJsonPath('data.items.0.hari_lagi', -8);
+        $this->getJson("$u?bulan=2")->assertJsonPath('data.items.*.id', [$kabisat])->assertJsonPath('data.items.0.tanggal', '2027-02-28');
+        $this->getJson("$u?bulan=13")->assertStatus(422);
+        Carbon::setTestNow('2027-12-31 23:00:00'); // melewati tahun baru
+        $baru = $lahir('baru@x.id', '2000-01-02');
+        $this->getJson($u)->assertJsonPath('data.items.0.id', $baru)->assertJsonPath('data.items.0.umur', 28)->assertJsonPath('data.items.0.tanggal', '2028-01-02');
+
+        $this->masuk(['akses_mobile' => ['iuran']]);
+        $this->getJson($u)->assertForbidden();
+    }
+
     public function test_kegiatan_mingguan()
     {
         $this->masuk();

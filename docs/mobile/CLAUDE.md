@@ -8,7 +8,7 @@ Aplikasi ini hanya klien API. Backend, panel admin web, dan database ada di repo
 
 ## Ruang lingkup
 
-Ada di mobile: login, daftar + tambah untuk tiga menu di bawah, dan keluar.
+Ada di mobile: login, daftar + tambah untuk tiga menu di bawah, daftar ulang tahun anggota (ikut akses `data-anggota`), dan keluar.
 **Tidak ada** di mobile: ubah dan hapus data, membuat akun, mengatur akses, dan menu lain. Semua itu lewat panel web. Jangan membuat tombol untuk fitur yang endpoint-nya tidak ada.
 
 ## API
@@ -147,6 +147,25 @@ Isi semua dropdown formulir. Jangan menulis pilihan ini di kode.
   "wilayah": ["Kelompok 1"], "kaderisasi": [ { "id": 1, "nama": "Belum Pernah Ikut" }, { "id": 2, "nama": "LKPD" } ]
 } }
 ```
+
+#### `GET /mobile/data-anggota/ulang-tahun`
+
+Anggota aktif yang berulang tahun, urut tanggal. Tanpa halaman. Parameter opsional, pilih salah satu:
+
+- `hari` (0–31, bawaan 7): dari hari ini sampai sekian hari ke depan. `hari=0` = hari ini saja.
+- `bulan` (1–12): sepanjang bulan itu di tahun berjalan, termasuk yang sudah lewat. Kalau keduanya dikirim, `bulan` yang dipakai.
+
+```json
+{ "data": { "items": [ {
+  "id": 12, "nama": "Ani", "kelompok": "Kelompok 1", "tanggal": "2026-12-30", "hari_lagi": 0, "umur": 25,
+  "no_hp": "081234567890", "whatsapp": "6281234567890"
+} ], "total": 1 } }
+```
+
+- `tanggal` = tanggal ulang tahunnya (bukan tanggal lahir); `umur` = umur pada tanggal itu. Kelahiran 29 Februari jatuh pada 28 Februari di tahun bukan kabisat.
+- `hari_lagi`: 0 = hari ini, 1 = besok, negatif = sudah lewat (hanya saat memakai `bulan`).
+- `whatsapp` siap dipakai untuk tombol ucapan: `https://wa.me/<whatsapp>?text=<ucapan>`. `null` = nomornya tidak ada atau tidak lengkap; sembunyikan tombolnya.
+- Anggota tanpa tanggal lahir tidak muncul.
 
 #### `POST /mobile/data-anggota` (JSON)
 

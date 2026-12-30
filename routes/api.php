@@ -51,6 +51,7 @@ Route::prefix('mobile')->middleware(['auth:api', 'periode.aktif'])->controller(M
     Route::middleware(['akses.menu:data-anggota', 'hanya.lihat'])->group(function () {
         Route::get('data-anggota', 'anggota');
         Route::get('data-anggota/pilihan', 'pilihanAnggota');
+        Route::get('data-anggota/ulang-tahun', 'ulangTahun');
         Route::get('data-anggota/{id}', 'detailAnggota')->whereNumber('id');
         Route::post('data-anggota', 'tambahAnggota');
     });
