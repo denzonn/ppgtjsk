@@ -63,6 +63,35 @@ class Iuran extends Model
         return $this->belongsTo(DataAnggota::class, 'data_anggota_id');
     }
 
+    /**
+     * Status iuran semua anggota aktif di satu tahun (panel admin & aplikasi mobile).
+     * baris: [{anggota, iuran, nama, kelompok, bulan, status: lunas|tunggak|belum, tunggakan}]; acuan: bulan patokan status.
+     */
+    public static function daftar(int $tahun): array
+    {
+        // Bulan acuan status: bulan berjalan untuk tahun ini, Desember untuk tahun lalu, Januari untuk tahun depan.
+        $acuan = $tahun === now()->year ? now()->month : ($tahun < now()->year ? 12 : 1);
+
+        $iuran = static::where('tahun', $tahun)->get();
+        $perAnggota = $iuran->whereNotNull('data_anggota_id')->keyBy('data_anggota_id');
+
+        // Semua anggota aktif + sisa data iuran tahun ini (belum tertaut, anggotanya nonaktif, atau ganda) supaya semua yang terhitung di total juga terlihat.
+        $aktif = DataAnggota::where('status_active', 1)->orderBy('nama')->get(['id', 'nama', 'wilayah', 'jenis_kelamin']);
+        $tampil = $perAnggota->whereIn('data_anggota_id', $aktif->modelKeys())->pluck('id');
+        $baris = $aktif->toBase()
+            ->map(fn ($a) => (object) ['anggota' => $a, 'iuran' => $perAnggota[$a->id] ?? null, 'nama' => $a->nama, 'kelompok' => $a->wilayah])
+            ->concat($iuran->whereNotIn('id', $tampil)->toBase()->map(fn ($i) => (object) ['anggota' => null, 'iuran' => $i, 'nama' => $i->nama, 'kelompok' => $i->kelompok]))
+            ->each(function ($b) use ($acuan) {
+                $bulan = $b->iuran?->bulan ?? [];
+                $b->bulan = $bulan;
+                $b->status = ! $bulan ? 'belum' : (in_array($acuan, $bulan) ? 'lunas' : 'tunggak');
+                $b->tunggakan = count(array_diff(range(1, $acuan), $bulan));
+            })
+            ->sortBy(fn ($b) => [['belum' => 2, 'tunggak' => 1, 'lunas' => 0][$b->status], $b->nama])->values();
+
+        return compact('baris', 'acuan', 'iuran');
+    }
+
     /** "Januari-Mei" → [1..5]; "Januari, Maret" → [1, 3]. */
     public static function bulanDariTeks(?string $teks): array
     {

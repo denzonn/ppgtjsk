@@ -117,6 +117,10 @@
                                             @endif
                                         </div>
                                     @endif
+                                    <p class="mt-1.5 flex items-start gap-1 text-[11px] text-admin-text">
+                                        <span class="material-symbols-outlined text-[14px]!" aria-hidden="true">smartphone</span>
+                                        Mobile: {{ implode(', ', array_map(fn ($k) => $modul[$k][0], $a->modulMobile())) ?: 'tidak ada' }}
+                                    </p>
                                 </div>
 
                                 @unless ($saya)

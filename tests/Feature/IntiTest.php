@@ -129,7 +129,12 @@ class IntiTest extends TestCase
         // Semua endpoint API yang butuh login harus dikenali modulnya; yang tidak dikenali lolos tanpa dicek.
         foreach (Route::getRoutes() as $r) {
             if (str_starts_with($r->uri(), 'api/') && in_array('auth:api', $r->gatherMiddleware(), true)) {
-                $this->assertNotNull(Menu::modulDari(explode('/', $r->uri())[1]), $r->uri());
+                // Endpoint mobile memakai akses.menu:<modul> (users.akses_mobile), kecuali profil sendiri & logout.
+                $mobile = str_starts_with($r->uri(), 'api/mobile/');
+                $dijaga = $mobile
+                    ? in_array($r->uri(), ['api/mobile/saya', 'api/mobile/logout'], true) || array_intersect(array_map(fn ($m) => "akses.menu:$m", Menu::MOBILE), $r->gatherMiddleware())
+                    : Menu::modulDari(explode('/', $r->uri())[1]) !== null;
+                $this->assertTrue((bool) $dijaga, $r->uri());
             }
         }
     }

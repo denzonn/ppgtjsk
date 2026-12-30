@@ -17,26 +17,7 @@ class IuranController extends Controller
     public function index(Request $request)
     {
         $tahun = (int) $request->query('tahun', now()->year);
-        // Bulan acuan status: bulan berjalan untuk tahun ini, Desember untuk tahun lalu, Januari untuk tahun depan.
-        $acuan = $tahun === now()->year ? now()->month : ($tahun < now()->year ? 12 : 1);
-
-        $iuran = Iuran::where('tahun', $tahun)->get();
-        $perAnggota = $iuran->whereNotNull('data_anggota_id')->keyBy('data_anggota_id');
-
-        // Semua anggota aktif + sisa data iuran tahun ini (belum tertaut, anggotanya nonaktif, atau ganda) supaya semua yang terhitung di total juga terlihat.
-        $aktif = DataAnggota::where('status_active', 1)->orderBy('nama')->get(['id', 'nama', 'wilayah', 'jenis_kelamin']);
-        $tampil = $perAnggota->whereIn('data_anggota_id', $aktif->modelKeys())->pluck('id');
-        $baris = $aktif->toBase()
-            ->map(fn ($a) => (object) ['anggota' => $a, 'iuran' => $perAnggota[$a->id] ?? null, 'nama' => $a->nama, 'kelompok' => $a->wilayah])
-            ->concat($iuran->whereNotIn('id', $tampil)->toBase()->map(fn ($i) => (object) ['anggota' => null, 'iuran' => $i, 'nama' => $i->nama, 'kelompok' => $i->kelompok]))
-            ->each(function ($b) use ($acuan) {
-                $bulan = $b->iuran?->bulan ?? [];
-                $b->bulan = $bulan;
-                $b->status = ! $bulan ? 'belum' : (in_array($acuan, $bulan) ? 'lunas' : 'tunggak');
-                $b->tunggakan = count(array_diff(range(1, $acuan), $bulan));
-            })
-            ->sortBy(fn ($b) => [['belum' => 2, 'tunggak' => 1, 'lunas' => 0][$b->status], $b->nama])->values();
-
+        ['baris' => $baris, 'acuan' => $acuan, 'iuran' => $iuran] = Iuran::daftar($tahun);
         $daftarTahun = Iuran::whereNotNull('tahun')->distinct()->pluck('tahun')->push(now()->year)->unique()->sortDesc()->values();
 
         return view('pages.admin.iuran.index', compact('baris', 'tahun', 'acuan', 'daftarTahun', 'iuran'));

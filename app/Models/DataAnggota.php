@@ -13,6 +13,21 @@ class DataAnggota extends Model
     /** Pilihan Keterangan Domisili. */
     const DOMISILI = ['Di Dalam Wilayah Pelayanan', 'Di Luar Wilayah Pelayanan'];
 
+    /** Pilihan isian form anggota (panel admin & aplikasi mobile). */
+    const OPSI = [
+        'jenis_kelamin' => ['Laki-laki', 'Perempuan'],
+        'golongan_darah' => ['A', 'B', 'AB', 'O', 'Tidak Tahu'],
+        'rhesus' => ['+', '-', 'Tidak Tahu'],
+        'bersedia' => ['Ya', 'Tidak'],
+        'status' => ['Menikah', 'Belum Menikah'],
+        'keanggotaan' => ['SIDI', 'BAPTIS', 'BAPTIS DEWASA', 'BELUM'],
+        'pendidikan' => ['SD / Sederajat', 'SMP / Sederajat', 'SMA / Sederajat', 'D3 (Diploma)', 'S1 (Sarjana)', 'S2 (Magister)', 'S3 (Doktor)'],
+        'pekerjaan' => ['Pelajar', 'Mahasiswa', 'PNS', 'Wiraswasta', 'Wirausaha', 'Lainnya'],
+        'domisili' => self::DOMISILI,
+        'keterangan_tinggal' => ['Bersama Orang Tua', 'Rumah Keluarga', 'Kos-kosan', 'Asrama'],
+        'keterangan_anggota' => ['Aktif', 'Tidak Aktif'],
+    ];
+
     protected $table = 'data_anggotas';
 
     protected $fillable = [

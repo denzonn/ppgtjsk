@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\JadwalKegiatanController;
 use App\Http\Controllers\Api\JenisInventarisController;
 use App\Http\Controllers\Api\KegiatanController;
 use App\Http\Controllers\Api\KeuanganController;
+use App\Http\Controllers\Api\MobileController;
 use App\Http\Controllers\Api\NotulensiRapatController;
 use App\Http\Controllers\Api\PemasukanController;
 use App\Http\Controllers\Api\PengeluaranController;
@@ -37,6 +38,28 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('login', [AuthController::class, 'login']);
+
+// Aplikasi mobile (kontrak: docs/mobile/CLAUDE.md). Akses per menu lewat users.akses_mobile.
+Route::prefix('mobile')->middleware(['auth:api', 'periode.aktif'])->controller(MobileController::class)->group(function () {
+    Route::get('saya', 'saya');
+    Route::post('logout', 'logout');
+
+    Route::middleware(['akses.menu:iuran', 'hanya.lihat'])->group(function () {
+        Route::get('iuran', 'iuran');
+        Route::post('iuran', 'bayarIuran');
+    });
+    Route::middleware(['akses.menu:data-anggota', 'hanya.lihat'])->group(function () {
+        Route::get('data-anggota', 'anggota');
+        Route::get('data-anggota/pilihan', 'pilihanAnggota');
+        Route::get('data-anggota/{id}', 'detailAnggota')->whereNumber('id');
+        Route::post('data-anggota', 'tambahAnggota');
+    });
+    Route::middleware(['akses.menu:kegiatan-mingguan', 'hanya.lihat'])->group(function () {
+        Route::get('kegiatan-mingguan', 'agenda');
+        Route::get('kegiatan-mingguan/pilihan', 'pilihanKegiatan');
+        Route::post('kegiatan-mingguan', 'tambahAgenda');
+    });
+});
 
 Route::middleware(['auth:api', 'periode.aktif', 'akses.menu', 'hanya.lihat'])->group( function () {
     Route::get('renungan', [RenunganController::class, 'index']);

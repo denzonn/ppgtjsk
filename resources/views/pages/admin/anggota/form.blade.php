@@ -2,19 +2,7 @@
 @php
     $a = $anggota;
     $nilai = fn ($kolom, $bawaan = null) => old($kolom, $a?->$kolom ?? $bawaan);
-    $pilihan = [
-        'jenis_kelamin' => ['Laki-laki', 'Perempuan'],
-        'golongan_darah' => ['A', 'B', 'AB', 'O', 'Tidak Tahu'],
-        'rhesus' => ['+', '-', 'Tidak Tahu'],
-        'bersedia' => ['Ya', 'Tidak'],
-        'status' => ['Menikah', 'Belum Menikah'],
-        'keanggotaan' => ['SIDI', 'BAPTIS', 'BAPTIS DEWASA', 'BELUM'],
-        'pendidikan' => ['SD / Sederajat', 'SMP / Sederajat', 'SMA / Sederajat', 'D3 (Diploma)', 'S1 (Sarjana)', 'S2 (Magister)', 'S3 (Doktor)'],
-        'pekerjaan' => ['Pelajar', 'Mahasiswa', 'PNS', 'Wiraswasta', 'Wirausaha', 'Lainnya'],
-        'domisili' => \App\Models\DataAnggota::DOMISILI,
-        'keterangan_tinggal' => ['Bersama Orang Tua', 'Rumah Keluarga', 'Kos-kosan', 'Asrama'],
-        'keterangan_anggota' => ['Aktif', 'Tidak Aktif'],
-    ];
+    $pilihan = \App\Models\DataAnggota::OPSI;
     $kelompok = \App\Models\Kelompok::pilihan();
     $kelompokNama = $kelompok->pluck('nama');
     if ($a?->wilayah && !$kelompokNama->contains($a->wilayah)) $kelompokNama->prepend($a->wilayah);

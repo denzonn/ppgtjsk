@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Menu;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -26,6 +27,7 @@ class User extends Authenticatable
         'dibuat_oleh',
         'data_anggota_id',
         'akses',
+        'akses_mobile',
     ];
 
     /**
@@ -46,6 +48,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'akses' => 'array',
+        'akses_mobile' => 'array',
     ];
 
     public function periode()
@@ -67,6 +70,12 @@ class User extends Authenticatable
     public function modulDiizinkan(): array
     {
         return $this->isAdminUtama() || $this->akses === null ? \App\Support\Menu::semua() : $this->akses;
+    }
+
+    /** Menu yang boleh dibuka di aplikasi mobile. akses_mobile null = mengikuti akses web. */
+    public function modulMobile(): array
+    {
+        return array_values(array_intersect(Menu::MOBILE, $this->isAdminUtama() ? Menu::MOBILE : $this->akses_mobile ?? $this->modulDiizinkan()));
     }
 
     /** Boleh membuka route ini? Dashboard & utilitas selalu boleh. */

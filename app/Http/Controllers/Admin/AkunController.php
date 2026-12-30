@@ -47,7 +47,7 @@ class AkunController extends Controller
     public function update(Request $request, User $akun)
     {
         abort_unless($this->bolehAturAkses($akun), 403);
-        $akun->update(['akses' => $this->akses($request, $akun)]);
+        $akun->update($this->akses($request, $akun));
 
         return redirect()->route('akun.index')->with('success', 'Akses menu '.$akun->name.' diperbarui.');
     }
@@ -57,20 +57,23 @@ class AkunController extends Controller
         return $akun->id !== auth()->id() && $akun->role === 'ADMIN' && $akun->periode_id !== null && auth()->user()->bolehKelolaAkun($akun);
     }
 
-    /** Menu yang dicentang, dibatasi ke menu milik pembuat. Semua tercentang → null (= semua menu, termasuk menu baru nanti). */
-    private function akses(Request $request, ?User $akun = null): ?array
+    /**
+     * Menu web & mobile yang dicentang, dibatasi ke menu milik pembuat. Akun boleh khusus mobile (tanpa menu web).
+     * Semua menu web tercentang → null (= semua menu, termasuk menu baru nanti).
+     */
+    private function akses(Request $request, ?User $akun = null): array
     {
-        $boleh = auth()->user()->modulDiizinkan();
-        $dipilih = array_values(array_intersect($boleh, (array) $request->input('akses', [])));
+        $saya = auth()->user();
         // Menu yang tidak dimiliki pengubah tampil terkunci di form: biarkan seperti semula, jangan ikut tercabut.
-        if ($akun) {
-            $dipilih = array_merge($dipilih, array_values(array_diff($akun->modulDiizinkan(), $boleh)));
-        }
-        if (! $dipilih) {
+        $pilih = fn (string $kolom, array $boleh, array $lama) => array_values(array_unique(array_merge(
+            array_intersect($boleh, (array) $request->input($kolom, [])), array_diff($lama, $boleh))));
+        $web = $pilih('akses', $saya->modulDiizinkan(), $akun?->modulDiizinkan() ?? []);
+        $mobile = $pilih('akses_mobile', $saya->modulMobile(), $akun?->modulMobile() ?? []);
+        if (! $web && ! $mobile) {
             throw ValidationException::withMessages(['akses' => 'Pilih minimal satu menu yang boleh diakses.']);
         }
 
-        return count($dipilih) === count(\App\Support\Menu::semua()) ? null : $dipilih;
+        return ['akses' => count($web) === count(\App\Support\Menu::semua()) ? null : $web, 'akses_mobile' => $mobile];
     }
 
     /**
@@ -103,8 +106,8 @@ class AkunController extends Controller
             throw ValidationException::withMessages(['periode_id' => 'Akun serah terima untuk periode ini sudah dibuat.']);
         }
         $baru = new User(['name' => $anggota->nama, 'email' => $anggota->email, 'data_anggota_id' => $anggota->id,
-            'password' => Hash::make($data['password']), 'periode_id' => $periode->id, 'dibuat_oleh' => $user->id,
-            'akses' => $this->akses($request)]);
+            'password' => Hash::make($data['password']), 'periode_id' => $periode->id, 'dibuat_oleh' => $user->id]
+            + $this->akses($request));
         $baru->role = 'ADMIN';
         $baru->save();
 

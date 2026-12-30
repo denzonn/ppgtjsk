@@ -72,6 +72,29 @@
             </fieldset>
         @endforeach
     </div>
+
+    @php
+        $bolehMobile = auth()->user()->modulMobile();
+        $mobile = old('akses') || old('akses_mobile') ? old('akses_mobile', []) : (isset($akun) ? $akun->modulMobile() : \App\Support\Menu::MOBILE);
+    @endphp
+    <fieldset class="rounded-2xl border border-admin-border bg-slate-50/60 p-4">
+        <legend class="sr-only">Akses aplikasi mobile</legend>
+        <p class="flex items-center gap-2 text-sm font-semibold text-admin-heading">
+            <span class="material-symbols-outlined text-[18px]! text-ink-600" aria-hidden="true">smartphone</span>Akses di Aplikasi Mobile</p>
+        <p class="mt-0.5 text-[13px] text-slate-500">Menu yang muncul di aplikasi HP, terpisah dari akses web di atas. Kosongkan semua kalau akun ini tidak memakai aplikasi mobile.</p>
+        <div class="mt-3 grid gap-2 sm:grid-cols-3">
+            @foreach (\App\Support\Menu::MOBILE as $kunci)
+                @php [$label, $ikon] = \App\Support\Menu::info($kunci); $boleh = in_array($kunci, $bolehMobile, true); @endphp
+                <label @unless ($boleh) title="Anda sendiri tidak punya akses ke menu ini" @endunless
+                    class="flex items-center gap-2.5 rounded-xl border border-admin-border bg-white px-3 py-2.5 {{ $boleh ? 'cursor-pointer has-checked:border-ink-200 has-checked:bg-ink-50' : 'cursor-not-allowed opacity-50' }}">
+                    <span class="material-symbols-outlined text-[18px]! text-slate-500" aria-hidden="true">{{ $ikon }}</span>
+                    <span class="min-w-0 flex-1 text-sm font-medium text-admin-heading">{{ $label }}</span>
+                    <input type="checkbox" name="akses_mobile[]" value="{{ $kunci }}" @checked(in_array($kunci, $mobile, true)) @disabled(! $boleh) class="peer sr-only">
+                    <span class="{{ $kotak }}" aria-hidden="true"><span class="material-symbols-outlined {{ $centang }}">check</span></span>
+                </label>
+            @endforeach
+        </div>
+    </fieldset>
 </div>
 
 @push('addon-script')

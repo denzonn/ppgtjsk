@@ -49,12 +49,21 @@ class Menu
         ],
     ];
 
+    /** Modul yang tersedia di aplikasi mobile (users.akses_mobile, endpoint /api/mobile). */
+    const MOBILE = ['iuran', 'data-anggota', 'kegiatan-mingguan'];
+
     /** Route yang selalu boleh dibuka siapa pun yang login admin. */
     const SELALU = ['dashboard', 'panduan', 'ckeditor', 'periode.pilih'];
 
     public static function semua(): array
     {
         return array_merge(...array_values(array_map('array_keys', self::MODUL)));
+    }
+
+    /** Kunci modul → [label, ikon]. */
+    public static function info(string $kunci): array
+    {
+        return array_slice(array_merge(...array_values(self::MODUL))[$kunci], 0, 2);
     }
 
     /** Nama route → kunci modul (null = selalu boleh / tidak termasuk modul mana pun). */
